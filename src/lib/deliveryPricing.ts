@@ -5,16 +5,16 @@
 export const OZON_PVZ_DELIVERY_PRICE = 250;
 export const DELIVERY_CONTACT_EMAIL = "vzbadris@yandex.ru";
 
-type Destination = { country?: string; region?: string; city?: string; address?: string };
+type Destination = { country?: string; region?: string; city?: string };
 
 const FOREIGN_PLACE_NAMES = /(^|\s)(беларус[ьи]|белорусси[яи]|казахстан[а]?|узбекистан[а]?|кыргызстан[а]?|киргизии|армени[яи]|грузи[яи]|азербайджан[а]?|турци[яи]|минск[а]?|астан[аы]|алмат[ыа])(\s|$)/;
 
-const KALININGRAD_CITY_STEMS = [
+const KALININGRAD_CITIES = new Set([
   "балтийск", "багратионовск", "гвардейск", "гурьевск", "гусев",
-  "зеленоградск", "краснознаменск", "ладушкин", "мамонов", "неман",
-  "нестеров", "озерск", "пионерск", "полесск", "правдинск",
-  "приморск", "светлогорск", "славск", "советск", "черняховск",
-];
+  "зеленоградск", "калининград", "краснознаменск", "ладушкин", "мамоново", "неман",
+  "нестеров", "озерск", "пионерский", "полесск", "правдинск",
+  "приморск", "светлогорск", "светлый", "славск", "советск", "черняховск",
+]);
 
 function normalizePlace(value: string) {
   return value
@@ -25,16 +25,13 @@ function normalizePlace(value: string) {
     .trim();
 }
 
-/**
- * Калининградская область и все её города. «Светлый» проверяем отдельно:
- * это короткое название, которое нельзя искать простым началом слова.
- */
+/** Регион определяет доставку даже для городов с одинаковыми названиями. */
 export function isKaliningradDestination(destination: Destination) {
-  const place = normalizePlace(`${destination.region || ""} ${destination.city || ""} ${destination.address || ""}`);
-  if (!place) return false;
-  if (place.includes("калининград")) return true;
-  if (/(^|\s)светл(ый|ого|ому|ым|ом|ые|ых|ыми)?(\s|$)/.test(place)) return true;
-  return KALININGRAD_CITY_STEMS.some((city) => new RegExp(`(^|\\s)${city}`).test(place));
+  const region = normalizePlace(destination.region || "");
+  if (region) return /(^| )калининград(?:ская|ской|скую)?( |$)/.test(region);
+
+  const city = normalizePlace(destination.city || "").replace(/^(?:г|город) /, "");
+  return KALININGRAD_CITIES.has(city);
 }
 
 export function getDeliveryRestriction(destination: Destination): "kaliningrad" | "international" | null {

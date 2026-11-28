@@ -125,7 +125,6 @@ export async function POST(request: NextRequest) {
     country: delivery.country,
     region: deliveryRegion,
     city: deliveryCity,
-    address: delivery.address,
   });
   if (restriction) return badRequest(getDeliveryRestrictionMessage(restriction));
   const deliverySettings = await getDeliverySettings();
