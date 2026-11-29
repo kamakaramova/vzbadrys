@@ -13,7 +13,6 @@ import { productImagePaths } from "@/lib/productImages";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
-import FridayPromoBanner from "@/components/FridayPromoBanner";
 
 export default function CartPage() {
   const router = useRouter();
@@ -86,7 +85,6 @@ export default function CartPage() {
               Перейти в каталог →
             </Link>
           </div>
-          <FridayPromoBanner className="mt-8 max-w-3xl" />
         </main>
         <Footer />
       </>
@@ -109,7 +107,6 @@ export default function CartPage() {
           </div>
 
           <ShippingDelayNotice className="mb-8" />
-          <FridayPromoBanner className="mb-8" action={{ href: "#cart-discounts", label: "К промокоду" }} />
 
           {!user && (
             <div className="mb-8 bg-[#fff4ee] border-l-4 border-[#E8845A] px-6 py-5 sm:px-8 sm:py-6">

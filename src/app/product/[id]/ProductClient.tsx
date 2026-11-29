@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import FridayPromoPrice from "@/components/FridayPromoPrice";
 import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
 import { Product } from "@/lib/products";
 import { productImagePaths, productMainImage } from "@/lib/productImages";
@@ -283,7 +282,6 @@ export default function ProductClient({
                   </span>
                 )}
               </div>
-              <FridayPromoPrice product={product} />
             </div>
             {!isSeed && (
               <p className="-mt-2 mb-5 text-xs font-medium leading-relaxed text-[#756c67]">БАД. Не является лекарственным средством.</p>
@@ -548,7 +546,6 @@ export default function ProductClient({
                   <p className="mb-3 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                 )}
                 <p className="font-bold text-[#E8845A]">{p.price.toLocaleString("ru-RU")} ₽</p>
-                <FridayPromoPrice product={p} />
               </Link>
             ))}
           </div>

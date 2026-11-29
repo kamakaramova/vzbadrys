@@ -101,11 +101,16 @@ export const useCartStore = create<CartStore>()(
     }),
     {
       name: "vzbadrys-cart",
-      // Версия 6 возвращает сохранённые корзины к обычным ценам после завершения
-      // временной акции и по-прежнему удаляет товары, снятые с продажи.
-      version: 6,
-      migrate: (persistedState) => {
+      version: 7,
+      migrate: (persistedState, previousVersion) => {
         const state = persistedState as CartStore;
+        const promoReset = state.promoCode === "ПЯТНИЦА"
+          ? { promoCode: "", promoDiscount: 0, promoProductIds: null }
+          : {};
+
+        if (previousVersion >= 6) return { ...state, ...promoReset };
+
+        // До версии 6 корзины могли содержать временные цены и снятые с продажи товары.
         return {
           ...state,
           items: Array.isArray(state.items)
@@ -118,6 +123,7 @@ export const useCartStore = create<CartStore>()(
               })
             : [],
           promoProductIds: Array.isArray(state.promoProductIds) ? state.promoProductIds : null,
+          ...promoReset,
         };
       },
     }
