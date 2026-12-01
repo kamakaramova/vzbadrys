@@ -1,6 +1,7 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { PICKUP_POINTS, pickupPointAddress } from "@/lib/pickupPoints";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -34,10 +35,10 @@ export default function DeliveryPage() {
                 {[
                   {
                     icon: "📍",
-                    title: "Самовывоз в Казани",
+                    title: "Самовывоз",
                     time: "После готовности заказа",
                     price: "Бесплатно",
-                    desc: "Заберите заказ по адресу: г. Казань, ул. Айдарова, 15. Мы сообщим, когда заказ будет готов к выдаче.",
+                    desc: `Выберите адрес при оформлении заказа: ${PICKUP_POINTS.map(pickupPointAddress).join(" или ")}. Мы сообщим, когда заказ будет готов к выдаче.`,
                     badge: "0 ₽",
                     badgeColor: "bg-[#e7f5ec] text-[#1a7a4a]",
                   },
@@ -74,7 +75,7 @@ export default function DeliveryPage() {
               <div className="mt-6 bg-gradient-to-r from-[#FDDCCA]/60 to-[#fdf8f5] rounded-3xl p-6 border border-[#f5d5c0]">
                 <p className="text-2xl mb-2">🎁</p>
                 <p className="font-bold text-base mb-1">Бесплатная доставка от 3 000 ₽</p>
-                <p className="text-sm text-[#6b6b6b]">Самовывоз в Казани бесплатный при любой сумме заказа. При заказе от 3 000 ₽ доставка в пункт выдачи Ozon также бесплатна.</p>
+                <p className="text-sm text-[#6b6b6b]">Самовывоз бесплатный при любой сумме заказа. При заказе от 3 000 ₽ доставка в пункт выдачи Ozon также бесплатна.</p>
               </div>
             </div>
 
@@ -189,7 +190,7 @@ export default function DeliveryPage() {
                 { q: "Как отследить посылку?", a: "После отправки заказ появится в вашем личном кабинете Ozon. Там можно следить за статусом доставки до пункта выдачи." },
                 { q: "Можно ли вернуть товар?", a: "Да, в течение 14 дней с момента получения при условии сохранности упаковки и товарного вида. Исключение: вскрытые упаковки БАДов." },
                 { q: "Что делать, если пришёл повреждённый товар?", a: "Сфотографируйте упаковку и напишите нам в течение 48 часов. Мы решим вопрос в кратчайшие сроки." },
-                { q: "Можно ли забрать самовывозом?", a: "Да, заказ можно забрать в Казани. Адрес и условия указаны при оформлении заказа." },
+                { q: "Можно ли забрать самовывозом?", a: "Да, заказ можно забрать в Казани или в Столбище. Выберите удобный адрес при оформлении." },
               ].map((item, i) => (
                 <div key={i} className="bg-[#fdf8f5] rounded-2xl p-5">
                   <p className="font-semibold text-sm mb-2">— {item.q}</p>

@@ -12,6 +12,7 @@ import PochtaWidget, { PochtaPoint } from "@/components/PochtaWidget";
 import PaymentLogos from "@/components/PaymentLogos";
 import { productImagePaths } from "@/lib/productImages";
 import { DELIVERY_CONTACT_EMAIL, getDeliveryRestriction, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
 import { Check, MapPin, Package, CreditCard, MessageSquare } from "lucide-react";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 
@@ -65,6 +66,7 @@ export default function CheckoutPage() {
   const [bonusSkippedForUserId, setBonusSkippedForUserId] = useState<string | null>(null);
 
   const [delivery, setDelivery] = useState<DeliveryMethod>("pickup");
+  const [pickupPointId, setPickupPointId] = useState<PickupPoint["id"] | null>(null);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -170,7 +172,7 @@ export default function CheckoutPage() {
   const ozonPvzPrice = getOzonPvzDeliveryPrice();
 
   const allDeliveryOptions: { id: DeliveryMethod; label: string; desc: string; price: number; days: string; isPvz: boolean }[] = [
-    { id: "pickup", label: "Самовывоз — Казань", desc: "г. Казань, ул. Айдарова, 15", price: 0, days: "после готовности заказа", isPvz: false },
+    { id: "pickup", label: "Самовывоз", desc: "Казань или Столбище", price: 0, days: "после готовности заказа", isPvz: false },
     { id: "sdek_pvz", label: "СДЭК — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ СДЭК", price: discountedSubtotal >= 3000 ? 0 : 300, days: "2–5 дней", isPvz: true },
     { id: "yandex_pvz", label: "Яндекс — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ Яндекс", price: discountedSubtotal >= 3000 ? 0 : 300, days: "3–6 дней", isPvz: true },
     { id: "ozon_pvz", label: "Ozon — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ Ozon", price: discountedSubtotal >= 3000 ? 0 : ozonPvzPrice, days: "3–7 дней", isPvz: true },
@@ -198,7 +200,9 @@ export default function CheckoutPage() {
   if (!form.surname.trim()) remainingFields.push({ id: "surname", label: "фамилию" });
   if (phoneDigits(form.phone) !== 11) remainingFields.push({ id: "phone", label: "телефон полностью" });
   if (!isValidEmail(form.email)) remainingFields.push({ id: "email", label: "корректный email" });
-  if (delivery !== "pickup") {
+  if (delivery === "pickup") {
+    if (!pickupPointId) remainingFields.push({ id: "pickup-address", label: "адрес самовывоза" });
+  } else {
     if (!form.country.trim()) remainingFields.push({ id: "country", label: "страну доставки" });
     if (delivery === "pochta") {
       if (!pochtaPoint || !form.city.trim() || !form.address.trim()) {
@@ -254,13 +258,13 @@ export default function CheckoutPage() {
             phone: form.phone,
             email: form.email,
           },
-          delivery: {
+          delivery: delivery === "pickup" ? { method: delivery, pickupPointId } : {
             method: delivery,
-            country: delivery === "pickup" ? "Россия" : form.country,
-            region: delivery === "pickup" ? "" : form.region,
-            city: delivery === "pickup" ? "Казань" : form.city,
-            address: delivery === "pickup" ? "ул. Айдарова, 15" : form.address,
-            zip: delivery === "pickup" ? "" : form.zip,
+            country: form.country,
+            region: form.region,
+            city: form.city,
+            address: form.address,
+            zip: form.zip,
             ...(delivery === "pochta" && pochtaPoint ? {
               priceKopecks: deliveryPriceKopecks,
               pointId: pochtaPoint.id,
@@ -399,11 +403,29 @@ export default function CheckoutPage() {
                 )}
 
                 {delivery === "pickup" ? (
-                  <div className="rounded-2xl border border-[#c8e6d4] bg-[#f0f8f4] p-4">
-                    <p className="font-semibold text-[#1a7a4a]">Адрес самовывоза</p>
-                    <p className="mt-1 text-sm text-[#1a1a1a]">г. Казань, ул. Айдарова, 15</p>
+                  <fieldset disabled={submitting}>
+                    <legend className="mb-2 text-sm font-semibold">Выберите адрес самовывоза</legend>
+                    <div className="space-y-2">
+                      {PICKUP_POINTS.map((point, index) => (
+                        <label key={point.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-[#f0e8e0] px-3 py-2.5 text-sm has-checked:border-[#E8845A] has-checked:bg-[#fff8f5] hover:border-[#f5c9b0]">
+                          <input
+                            id={index === 0 ? "pickup-address" : undefined}
+                            type="radio"
+                            name="pickup-address"
+                            value={point.id}
+                            checked={pickupPointId === point.id}
+                            onChange={() => setPickupPointId(point.id)}
+                            className="peer sr-only"
+                          />
+                          <span className="grid size-5 shrink-0 place-items-center rounded border border-[#bcaea4] text-transparent peer-checked:border-[#ad4f2c] peer-checked:bg-[#ad4f2c] peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#ad4f2c]">
+                            <Check size={14} aria-hidden="true" />
+                          </span>
+                          {pickupPointAddress(point)}
+                        </label>
+                      ))}
+                    </div>
                     <p className="mt-2 text-xs text-[#6b6b6b]">Когда заказ будет готов, мы сообщим, что его можно забрать.</p>
-                  </div>
+                  </fieldset>
                 ) : delivery === "pochta" ? (
                   <div>
                     <label className="block text-sm font-medium text-[#1a1a1a] mb-1.5">Отделение Почты России</label>

@@ -1,4 +1,5 @@
 import { siteUrl } from "@/lib/siteUrl";
+import { KAZAN_PICKUP_POINT, pickupPointAddress } from "@/lib/pickupPoints";
 
 export type OrderEmailStatus =
   | "paid"
@@ -129,11 +130,16 @@ export function orderEmail(
       };
     }
     if (deliveryCode === "pickup") {
+      const kazanAddress = pickupPointAddress(KAZAN_PICKUP_POINT);
+      const address = order.deliveryAddress || kazanAddress;
+      const hours = address === kazanAddress
+        ? `<p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#2d2926"><b>Самовывоз:</b> по средам, с 10:00 до 20:00 по московскому времени</p>`
+        : "";
       return {
         subject: `Ваш заказ ${order.id} готов к самовывозу`,
         title: "Ваш заказ уже ждёт Вас",
         lead: `${name}, хорошие новости: мы собрали и подготовили Ваш заказ.`,
-        extra: `<div style="background:#fff3ec;border-radius:14px;padding:18px;margin-bottom:20px"><p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#2d2926"><b>Адрес:</b> г. Казань, ул. Айдарова, 15</p><p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#2d2926"><b>Самовывоз:</b> по средам, с 10:00 до 20:00 по московскому времени</p><p style="margin:0;font-size:15px;line-height:1.6;color:#2d2926"><b>Телефон:</b> <a href="tel:+79872970767" style="color:#e8845a;text-decoration:none">+7 987 297 07 67</a></p></div><p style="font-size:15px;line-height:1.65;margin:0 0 18px;color:#5f5752">Пожалуйста, не менее чем за час до приезда позвоните нам и согласуйте время получения. Так мы точно будем ждать Вас и передадим заказ без задержек.</p>${actionButton("Позвонить и договориться", "tel:+79872970767")}`,
+        extra: `<div style="background:#fff3ec;border-radius:14px;padding:18px;margin-bottom:20px"><p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#2d2926"><b>Адрес:</b> ${escapeHtml(address)}</p>${hours}<p style="margin:0;font-size:15px;line-height:1.6;color:#2d2926"><b>Телефон:</b> <a href="tel:+79872970767" style="color:#e8845a;text-decoration:none">+7 987 297 07 67</a></p></div><p style="font-size:15px;line-height:1.65;margin:0 0 18px;color:#5f5752">Пожалуйста, не менее чем за час до приезда позвоните нам и согласуйте время получения. Так мы точно будем ждать Вас и передадим заказ без задержек.</p>${actionButton("Позвонить и договориться", "tel:+79872970767")}`,
       };
     }
     return {

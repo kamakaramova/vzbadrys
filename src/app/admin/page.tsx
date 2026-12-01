@@ -1328,6 +1328,9 @@ export default function AdminPage() {
                         </td>
                         <td className="px-5 py-3 text-xs font-semibold text-[#6b6b6b] whitespace-nowrap">
                           {shortDeliveryMethod(o.deliveryMethod)}
+                          {o.deliveryMethod === "Самовывоз" && o.deliveryAddress && (
+                            <p className="mt-1 max-w-40 whitespace-normal font-normal">{o.deliveryAddress}</p>
+                          )}
                         </td>
                         <td className="px-5 py-3">
                           <span className={`text-xs font-semibold px-2.5 py-1 rounded-full whitespace-nowrap ${paymentStatusInfo(o.paymentStatus).color}`}>
@@ -1815,7 +1818,7 @@ export default function AdminPage() {
               <p className="text-sm text-[#6b6b6b] mt-2 leading-relaxed">Включайте только доступные покупателям способы. Выключенный способ сразу исчезнет при оформлении заказа, но сохранится в старых заказах.</p>
               <div className="mt-6 space-y-3">
                 {[
-                  ["pickup", "Самовывоз — Казань", "Бесплатно"],
+                  ["pickup", "Самовывоз", "Казань и Столбище · бесплатно"],
                   ["sdek_pvz", "СДЭК — пункт выдачи", "Фиксированная цена"],
                   ["yandex_pvz", "Яндекс — пункт выдачи", "Фиксированная цена"],
                   ["ozon_pvz", "Ozon — пункт выдачи", "Фиксированная цена"],

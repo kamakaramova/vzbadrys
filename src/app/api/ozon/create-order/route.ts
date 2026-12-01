@@ -14,6 +14,7 @@ import { findReferralOwner, getAuthenticatedUser, getBonusBalance, normalizeCode
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { getDeliverySettings } from "@/lib/deliverySettings";
 import { getDeliveryRestriction, getDeliveryRestrictionMessage, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { resolvePickupPoint } from "@/lib/pickupPoints";
 import { getFiscalProductName } from "@/lib/fiscalProductNames";
 import { rateLimit } from "@/lib/rateLimit";
 import { promoEligibleSubtotal as calculatePromoEligibleSubtotal } from "@/lib/promoRules";
@@ -33,6 +34,7 @@ interface CreateOrderBody {
     address?: string;
     zip?: string;
     priceKopecks?: number;
+    pickupPointId?: string;
     pointId?: string;
     deliveryDescription?: string;
   };
@@ -115,9 +117,12 @@ export async function POST(request: NextRequest) {
   if (!emailPattern.test(customer.email?.trim() || "")) return badRequest("Проверьте email");
   if (!delivery?.method || !(delivery.method in DELIVERY_PRICES)) return badRequest("Выберите способ доставки");
   const requestedDeliveryMethod = delivery.method;
-  const deliveryRegion = delivery.region?.trim() || "";
-  const deliveryCity = delivery.city?.trim() || "";
   const deliveryMethod: DeliveryMethod = requestedDeliveryMethod;
+  const pickupPoint = deliveryMethod === "pickup" ? resolvePickupPoint(delivery) : undefined;
+  if (deliveryMethod === "pickup" && !pickupPoint) return badRequest("Выберите адрес самовывоза");
+  const deliveryRegion = pickupPoint ? "" : delivery.region?.trim() || "";
+  const deliveryCity = pickupPoint?.city ?? (delivery.city?.trim() || "");
+  const deliveryAddress = pickupPoint?.address ?? (delivery.address?.trim() || "");
   if (deliveryMethod !== "pickup" && !delivery.country?.trim()) {
     return badRequest("Укажите страну доставки");
   }
@@ -132,7 +137,7 @@ export async function POST(request: NextRequest) {
   if (requestedDeliveryMethod === "ozon_pvz" && !deliveryRegion) {
     return badRequest("Укажите регион, область или республику для ПВЗ Ozon");
   }
-  if (deliveryMethod !== "pickup" && (!delivery.city?.trim() || !delivery.address?.trim())) {
+  if (deliveryMethod !== "pickup" && (!deliveryCity || !deliveryAddress)) {
     return badRequest("Укажите адрес доставки или ПВЗ");
   }
 
@@ -140,7 +145,6 @@ export async function POST(request: NextRequest) {
   const customerSurname = customer.surname.trim();
   const customerPhone = customer.phone!;
   const customerEmail = customer.email!.trim().toLowerCase();
-  const deliveryAddress = delivery.address?.trim() || "";
 
   const requestedItems = (body.items ?? []).filter(
     (item): item is { id: string; quantity: number } =>
@@ -382,7 +386,7 @@ export async function POST(request: NextRequest) {
       region: deliveryRegion,
       city: deliveryCity,
       address: deliveryAddress,
-      zip: delivery.zip?.trim() || "",
+      zip: pickupPoint ? "" : delivery.zip?.trim() || "",
       price: deliveryPrice,
       pointId: deliveryMethod === "pochta" ? delivery.pointId?.trim() || "" : "",
       deliveryDescription: deliveryMethod === "pochta" ? delivery.deliveryDescription?.trim() || "" : "",

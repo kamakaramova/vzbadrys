@@ -1,5 +1,5 @@
 const DELIVERY_METHOD_LABELS: Record<string, string> = {
-  pickup: "Самовывоз в Казани",
+  pickup: "Самовывоз",
   ozon_pvz: "Доставка в ПВЗ Ozon",
   pochta: "Почта России",
   sdek_pvz: "Доставка в ПВЗ СДЭК",
