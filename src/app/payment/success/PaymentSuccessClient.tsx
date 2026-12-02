@@ -76,15 +76,19 @@ export default function PaymentSuccessClient({ orderId }: { orderId: string }) {
               <p className="text-[#6b6b6b] mb-2">Оплата заказа <strong className="text-[#1a1a1a]">{orderId}</strong> прошла успешно.</p>
               {isOzonDelivery && (
                 <aside aria-labelledby="ozon-delivery-notice" className="my-5 rounded-2xl border border-[#d59b12] bg-[#ffe274] p-4 text-left text-[#302300] sm:p-5">
-                  <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                  <h2 id="ozon-delivery-notice" className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
                     <TriangleAlert size={18} className="shrink-0" aria-hidden="true" />
                     Важно для доставки в ПВЗ Ozon
-                  </p>
-                  <h2 id="ozon-delivery-notice" className="text-lg font-extrabold leading-tight">
-                    При получении доставку оплачивать не нужно
                   </h2>
+                  <p className="text-sm leading-relaxed">
+                    При оформлении доставки Вашего заказа в ПВЗ у вас в приложении ОЗОН приходит сообщение:
+                  </p>
+                  <p className="mt-2 text-base font-extrabold leading-tight">Способ оплаты: Оплатит Заказчик.</p>
                   <p className="mt-3 text-sm leading-relaxed">
-                    После отправки посылка появится в разделе «Заказы» приложения Ozon. Заказчик доставки — магазин «взБАДрись», поэтому сумма в строке «Оплата заказчика» относится к нам. Мы сами отправляем заказ, страхуем посылку и оплачиваем доставку.
+                    При доставке через Озон Заказчиком является компания взБАДрись, <strong>вам ничего оплачивать не нужно.</strong> Мы сами отправляем заказ, страхуем посылку и оплачиваем доставку.
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed">
+                    К сожалению, это форма оповещения Озона — мы не можем ее отключить.
                   </p>
                 </aside>
               )}
