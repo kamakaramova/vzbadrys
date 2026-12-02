@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 
   const { data: current, error: currentError } = await db
     .from("payment_orders")
-    .select("id, status, is_test, paid_at")
+    .select("id, status, is_test, paid_at, delivery")
     .eq("id", orderId)
     .maybeSingle();
   if (currentError || !current) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -73,5 +73,6 @@ export async function GET(request: NextRequest) {
     status: current.status,
     isTest: current.is_test,
     paidAt: current.paid_at,
+    isOzonDelivery: current.status === "paid" && current.delivery?.method === "ozon_pvz",
   });
 }

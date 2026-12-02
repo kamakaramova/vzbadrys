@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, LoaderCircle } from "lucide-react";
+import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
@@ -14,6 +14,7 @@ export default function PaymentSuccessClient({ orderId }: { orderId: string }) {
   const clearCart = useCartStore((state) => state.clearCart);
   const [state, setState] = useState<PaymentState>("checking");
   const [isTest, setIsTest] = useState(false);
+  const [isOzonDelivery, setIsOzonDelivery] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,6 +31,7 @@ export default function PaymentSuccessClient({ orderId }: { orderId: string }) {
         if (cancelled) return;
         if (response.ok && data.status === "paid") {
           setIsTest(Boolean(data.isTest));
+          setIsOzonDelivery(data.isOzonDelivery === true);
           clearCart();
           setState("paid");
           return;
@@ -55,8 +57,8 @@ export default function PaymentSuccessClient({ orderId }: { orderId: string }) {
   return (
     <>
       <Header />
-      <main className="min-h-[70vh] flex items-center justify-center px-4 py-20 bg-[#fdfcfb]">
-        <div className="w-full max-w-lg bg-white border border-[#f0e8e0] rounded-3xl p-8 text-center">
+      <main className="min-h-[70vh] flex items-center justify-center px-4 py-10 sm:py-16 bg-[#fdfcfb]">
+        <div className="w-full max-w-lg bg-white border border-[#f0e8e0] rounded-3xl p-5 sm:p-8 text-center">
           {state === "checking" && (
             <>
               <LoaderCircle className="w-14 h-14 text-[#E8845A] animate-spin mx-auto mb-5" />
@@ -72,6 +74,20 @@ export default function PaymentSuccessClient({ orderId }: { orderId: string }) {
               </div>
               <h1 className="text-2xl font-bold mb-3">Заказ получен</h1>
               <p className="text-[#6b6b6b] mb-2">Оплата заказа <strong className="text-[#1a1a1a]">{orderId}</strong> прошла успешно.</p>
+              {isOzonDelivery && (
+                <aside aria-labelledby="ozon-delivery-notice" className="my-5 rounded-2xl border border-[#d59b12] bg-[#ffe274] p-4 text-left text-[#302300] sm:p-5">
+                  <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+                    <TriangleAlert size={18} className="shrink-0" aria-hidden="true" />
+                    Важно для доставки в ПВЗ Ozon
+                  </p>
+                  <h2 id="ozon-delivery-notice" className="text-lg font-extrabold leading-tight">
+                    При получении доставку оплачивать не нужно
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed">
+                    После отправки посылка появится в разделе «Заказы» приложения Ozon. Заказчик доставки — магазин «взБАДрись», поэтому сумма в строке «Оплата заказчика» относится к нам. Мы сами отправляем заказ, страхуем посылку и оплачиваем доставку.
+                  </p>
+                </aside>
+              )}
               <p className="text-sm text-[#6b6b6b] mb-7">Как только мы передадим заказ на сборку, а затем в доставку, о каждом шаге Вам будет приходить уведомление на электронную почту. Чек также поступит на указанный при оформлении email.</p>
               {isTest && <p className="text-xs font-semibold text-[#8b4513] bg-[#fff8f5] rounded-xl p-3 mb-6">Это тестовый заказ, деньги не списаны.</p>}
               <Link href="/catalog" className="inline-flex bg-[#E8845A] text-white font-semibold px-7 py-3 rounded-full hover:bg-[#d4703f] transition-colors">

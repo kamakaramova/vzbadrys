@@ -6,5 +6,5 @@ export default async function PaymentSuccessPage({
   searchParams: Promise<{ order?: string }>;
 }) {
   const { order = "" } = await searchParams;
-  return <PaymentSuccessClient orderId={order} />;
+  return <PaymentSuccessClient key={order} orderId={order} />;
 }
