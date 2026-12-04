@@ -7,6 +7,7 @@ import { orderEmail } from "@/lib/email/templates";
 import { ensureOrderReward, findConfirmedUserByEmail, REFERRER_FIRST_ORDER_BONUS } from "@/lib/loyalty";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { normalizeOzonPaymentProviderStatus } from "@/lib/ozonPaymentProtocol";
+import { DELIVERY_PROMO } from "@/lib/deliveryPromo";
 
 type Database = NonNullable<ReturnType<typeof getServerSupabase>>;
 
@@ -87,7 +88,9 @@ export async function applyOzonPaymentStatus({
       // если оплата уже записана, но вторичное начисление однажды не прошло,
       // восстанавливаем его идемпотентно.
       await ensurePaidOrderReward(db, order);
-      if (order.promo_code) await db.rpc("promo_sync_usage_count", { p_code: String(order.promo_code) });
+      if (order.promo_code && order.promo_code !== DELIVERY_PROMO.code) {
+        await db.rpc("promo_sync_usage_count", { p_code: String(order.promo_code) });
+      }
       return { ok: true, changed: false };
     }
 
@@ -141,7 +144,7 @@ export async function applyOzonPaymentStatus({
           }
         }
       }
-      if (order.promo_code) {
+      if (order.promo_code && order.promo_code !== DELIVERY_PROMO.code) {
         const { error: usageError } = await db.rpc("promo_sync_usage_count", { p_code: String(order.promo_code) });
         if (usageError) console.warn("Could not sync promo usage count for paid order", order.id);
       }

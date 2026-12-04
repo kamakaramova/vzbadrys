@@ -12,6 +12,7 @@ import { useBonusBalance } from "@/lib/useBonusBalance";
 import { productImagePaths } from "@/lib/productImages";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 
 export default function CartPage() {
@@ -39,14 +40,16 @@ export default function CartPage() {
   const [promoError, setPromoError] = useState("");
   const [referralError, setReferralError] = useState("");
   const freeDeliveryThreshold = 3000;
+  const isDeliveryPromo = promoCode === DELIVERY_PROMO.code;
+  const promoFreeDelivery = isDeliveryPromo && isDeliveryPromoActive();
   const promoDiscountAmount = calculatePromoDiscountAmount(items, promoDiscount, promoProductIds);
   const referralDiscountAmount = Math.round((subtotal * referralDiscount) / 100);
   // Порог бесплатной доставки считаем строго от конечной суммы товаров после
   // всех скидок. Используем тот же итог, который показываем покупателю ниже,
   // чтобы расчёты никогда не расходились.
   const discountedSubtotal = Math.max(0, total);
-  const amountToFreeDelivery = Math.max(0, freeDeliveryThreshold - discountedSubtotal);
-  const freeDeliveryProgress = Math.min(100, (discountedSubtotal / freeDeliveryThreshold) * 100);
+  const amountToFreeDelivery = promoFreeDelivery ? 0 : Math.max(0, freeDeliveryThreshold - discountedSubtotal);
+  const freeDeliveryProgress = promoFreeDelivery ? 100 : Math.min(100, (discountedSubtotal / freeDeliveryThreshold) * 100);
 
   const validateCode = async (kind: "promo" | "referral", rawCode: string) => {
     if (!rawCode.trim()) return;
@@ -201,7 +204,11 @@ export default function CartPage() {
                     <div className="flex items-center gap-2">
                       <Percent size={16} className="text-green-600" />
                       <span className="font-bold text-sm font-mono tracking-wide text-green-700">{promoCode}</span>
-                      <span className="text-sm text-green-600">— скидка {promoDiscount}%</span>
+                      <span className="text-sm text-green-600">
+                        {isDeliveryPromo
+                          ? promoFreeDelivery ? "— бесплатная доставка в ПВЗ Ozon" : "— срок действия истёк"
+                          : `— скидка ${promoDiscount}%`}
+                      </span>
                     </div>
                     <button onClick={removePromo} className="text-[#aaa] hover:text-red-400 ml-2">
                       <X size={16} />
@@ -298,7 +305,7 @@ export default function CartPage() {
                           Бесплатная доставка доступна
                         </p>
                         <p className="mt-1 text-xs text-[#8b6b5d]">
-                          Сумма товаров после скидок — от 3 000 ₽
+                          {promoFreeDelivery ? `В ПВЗ Ozon по промокоду ${promoCode}` : "Сумма товаров после скидок — от 3 000 ₽"}
                         </p>
                       </>
                     )}
@@ -325,7 +332,7 @@ export default function CartPage() {
                   <div className="flex justify-between text-sm">
                     <span className="text-[#6b6b6b]">Доставка</span>
                     <span className="text-green-600 font-semibold">
-                      {discountedSubtotal >= freeDeliveryThreshold ? "0 ₽" : `от ${getOzonPvzDeliveryPrice()} ₽`}
+                      {amountToFreeDelivery === 0 ? "0 ₽" : `от ${getOzonPvzDeliveryPrice()} ₽`}
                     </span>
                   </div>
                   <p className="text-xs text-[#aaa] bg-[#fdf8f5] rounded-xl p-3">

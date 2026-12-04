@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { findReferralOwner, getAuthenticatedUser, normalizeCode, productIdFromCartId, REFERRAL_DISCOUNT_PERCENT } from "@/lib/loyalty";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { rateLimit } from "@/lib/rateLimit";
+import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,13 @@ export async function POST(request: NextRequest) {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || null;
   const user = await getAuthenticatedUser(db, token);
   if (kind === "promo") {
+    if (code === DELIVERY_PROMO.code) {
+      if (!isDeliveryPromoActive()) {
+        return NextResponse.json({ error: "Промокод не найден или больше не действует" }, { status: 400 });
+      }
+      return NextResponse.json({ code, discountPercent: 0, productIds: null });
+    }
+
     const { data, error } = await db.from("promo_codes")
       .select("code, discount_percent, active, max_uses, usage_count, product_ids, expires_at").eq("code", code).maybeSingle();
     if (error) return NextResponse.json({ error: "Не удалось проверить промокод" }, { status: 500 });

@@ -18,6 +18,7 @@ import { resolvePickupPoint } from "@/lib/pickupPoints";
 import { getFiscalProductName } from "@/lib/fiscalProductNames";
 import { rateLimit } from "@/lib/rateLimit";
 import { promoEligibleSubtotal as calculatePromoEligibleSubtotal } from "@/lib/promoRules";
+import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 
 export const runtime = "nodejs";
 
@@ -242,13 +243,19 @@ export async function POST(request: NextRequest) {
   }
 
   const subtotal = orderLines.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  const promoCode = normalizeCode(body.promoCode);
+  const requestedPromoCode = normalizeCode(body.promoCode);
+  const isDeliveryPromo = requestedPromoCode === DELIVERY_PROMO.code;
+  const promoCode = isDeliveryPromo && deliveryMethod !== "ozon_pvz" ? "" : requestedPromoCode;
+  const freeOzonDelivery = isDeliveryPromo && deliveryMethod === "ozon_pvz";
+  if (freeOzonDelivery && !isDeliveryPromoActive()) {
+    return badRequest("Промокод не найден или больше не действует");
+  }
   const referralCode = normalizeCode(body.referralCode);
   let promoPercent = 0;
   let promoSubtotal = 0;
   let referralPercent = 0;
   let referrerId: string | null = null;
-  if (promoCode) {
+  if (promoCode && !freeOzonDelivery) {
     const { data: promo, error: promoError } = await db.from("promo_codes")
       .select("discount_percent, active, max_uses, usage_count, product_ids, expires_at").eq("code", promoCode).maybeSingle();
     const isExpired = promo?.expires_at && new Date(promo.expires_at).getTime() < Date.now();
@@ -299,7 +306,7 @@ export async function POST(request: NextRequest) {
   )) {
     return badRequest("Выберите отделение Почты России, чтобы рассчитать доставку");
   }
-  const deliveryPriceKopecks = discountedSubtotal >= 3000
+  const deliveryPriceKopecks = freeOzonDelivery || discountedSubtotal >= 3000
     ? 0
     : deliveryMethod === "pochta"
       ? requestedPochtaPriceKopecks
@@ -415,7 +422,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (promoCode) {
+  if (promoCode && !freeOzonDelivery) {
     const { data: claimed, error: claimError } = await db.rpc("promo_claim_order", { p_order_id: extId });
     if (claimError || claimed !== true) {
       await db.from("payment_orders").update({ status: "creation_failed", updated_at: new Date().toISOString() }).eq("id", extId);

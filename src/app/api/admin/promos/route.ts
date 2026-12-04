@@ -4,6 +4,7 @@ import { normalizeCode } from "@/lib/loyalty";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { isAdminAuthorized } from "@/lib/adminAuth";
 import { parsePromoProductIds } from "@/lib/promoRules";
+import { DELIVERY_PROMO } from "@/lib/deliveryPromo";
 
 type Database = NonNullable<ReturnType<typeof getServerSupabase>>;
 const PROMO_COLUMNS = "id, code, owner_name, discount_percent, active, usage_count, max_uses, product_ids, expires_at, created_at";
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
   const maxUses = parseMaxUses(body.maxUses);
   const productIds = body.productIds === undefined ? null : parsePromoProductIds(body.productIds);
   if (!code || !/^[A-ZА-ЯЁ0-9_-]{3,40}$/u.test(code)) return NextResponse.json({ error: "Код: от 3 до 40 букв, цифр, _ или -" }, { status: 400 });
+  if (code === DELIVERY_PROMO.code) return NextResponse.json({ error: "Этот код используется для акции с бесплатной доставкой" }, { status: 400 });
   if (!Number.isInteger(discount) || discount < 1 || discount > 90) return NextResponse.json({ error: "Скидка должна быть от 1 до 90%" }, { status: 400 });
   if (parsedExpiry && !expiresAt) return NextResponse.json({ error: "Некорректная дата" }, { status: 400 });
   if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) return NextResponse.json({ error: "Дата окончания уже прошла" }, { status: 400 });

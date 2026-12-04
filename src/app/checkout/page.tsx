@@ -12,6 +12,7 @@ import PochtaWidget, { PochtaPoint } from "@/components/PochtaWidget";
 import PaymentLogos from "@/components/PaymentLogos";
 import { productImagePaths } from "@/lib/productImages";
 import { DELIVERY_CONTACT_EMAIL, getDeliveryRestriction, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
 import { Check, MapPin, Package, CreditCard, MessageSquare } from "lucide-react";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
@@ -170,12 +171,14 @@ export default function CheckoutPage() {
   const discountedSubtotal = Math.max(0, subtotal - promoDiscountAmount - referralDiscountAmount - allowedBonusPayment);
   const deliveryRestriction = delivery === "pickup" ? null : getDeliveryRestriction(form);
   const ozonPvzPrice = getOzonPvzDeliveryPrice();
+  const isDeliveryPromo = promoCode === DELIVERY_PROMO.code;
+  const promoFreeDelivery = isDeliveryPromo && isDeliveryPromoActive();
 
   const allDeliveryOptions: { id: DeliveryMethod; label: string; desc: string; price: number; days: string; isPvz: boolean }[] = [
     { id: "pickup", label: "Самовывоз", desc: "Казань или Столбище", price: 0, days: "после готовности заказа", isPvz: false },
     { id: "sdek_pvz", label: "СДЭК — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ СДЭК", price: discountedSubtotal >= 3000 ? 0 : 300, days: "2–5 дней", isPvz: true },
     { id: "yandex_pvz", label: "Яндекс — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ Яндекс", price: discountedSubtotal >= 3000 ? 0 : 300, days: "3–6 дней", isPvz: true },
-    { id: "ozon_pvz", label: "Ozon — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ Ozon", price: discountedSubtotal >= 3000 ? 0 : ozonPvzPrice, days: "3–7 дней", isPvz: true },
+    { id: "ozon_pvz", label: "Ozon — Пункт выдачи", desc: "Укажите адрес удобного ПВЗ Ozon", price: promoFreeDelivery || discountedSubtotal >= 3000 ? 0 : ozonPvzPrice, days: "3–7 дней", isPvz: true },
     { id: "pochta", label: "Почта России", desc: "В доступные регионы России", price: discountedSubtotal >= 3000 ? 0 : 250, days: "5–14 дней", isPvz: false },
   ];
   // Покупателям сейчас доступны только самовывоз и доставка в ПВЗ Ozon.
@@ -271,7 +274,7 @@ export default function CheckoutPage() {
               deliveryDescription: pochtaPoint.deliveryDescription,
             } : {}),
           },
-          promoCode,
+          promoCode: isDeliveryPromo && delivery !== "ozon_pvz" ? "" : promoCode,
           referralCode,
           bonusPointsToSpend: allowedBonusPayment,
           comment,
@@ -389,7 +392,7 @@ export default function CheckoutPage() {
                   ))}
                 </div>
 
-                {discountedSubtotal < 3000 && delivery !== "pickup" && (
+                {discountedSubtotal < 3000 && delivery !== "pickup" && !(promoFreeDelivery && delivery === "ozon_pvz") && (
                   <div className="bg-[#fff8f5] border border-[#f5d5c0] rounded-2xl p-4 mb-5 text-sm text-[#8b4513]">
                     🎁 До бесплатной доставки не хватает <strong>{(3000 - discountedSubtotal).toLocaleString("ru-RU")} ₽</strong>
                   </div>
@@ -596,7 +599,9 @@ export default function CheckoutPage() {
                     <div className="flex justify-between text-sm"><span className="text-[#E8845A]">Бонусы</span><span className="text-[#E8845A] font-semibold">−{allowedBonusPayment.toLocaleString("ru-RU")} ₽</span></div>
                   )}
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#6b6b6b]">Доставка</span>
+                    <span className="text-[#6b6b6b]">
+                      {promoFreeDelivery && delivery === "ozon_pvz" ? `Доставка по промокоду ${promoCode}` : "Доставка"}
+                    </span>
                     <span className={deliveryPriceKopecks === 0 ? "text-green-600 font-semibold" : ""}>
                       {delivery === "pochta" && deliveryPriceKopecks === undefined
                         ? "Выберите отделение"

@@ -16,6 +16,11 @@ import InventoryWorkspace from "@/components/admin/InventoryWorkspace";
 import FinanceWorkspace from "@/components/admin/FinanceWorkspace";
 import PromoScopePicker from "@/components/admin/PromoScopePicker";
 import { formatPhoneForDisplay } from "@/lib/phone";
+import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
+
+const deliveryPromoDates = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Moscow",
+}).formatRange(new Date(DELIVERY_PROMO.startsAt), new Date(Date.parse(DELIVERY_PROMO.endsAt) - 1));
 
 type Tab = "dashboard" | "orders" | "shipments" | "inventory" | "finance" | "customers" | "feedback" | "promos" | "bonuses" | "products" | "emails" | "integrations";
 type SortField = "name" | "email" | "totalSpent" | "ordersCount" | "avgCheck" | "lastOrder" | "createdAt" | "bonusPoints";
@@ -40,7 +45,7 @@ type MarketingContact = {
 };
 type AdminPromo = { id: string; code: string; ownerName?: string; discount: number; active: boolean; createdAt: string; usageCount: number; maxUses: number | null; productIds: string[] | null; expiresAt?: string };
 type LoyaltyStats = {
-  promos: Array<{ code: string; ownerName: string | null; discountPercent: number; active: boolean; paidOrders: number; revenue: number; recordedUses: number }>;
+  promos: Array<{ code: string; ownerName: string | null; discountPercent: number; active: boolean; paidOrders: number; revenue: number; recordedUses: number; orders?: Array<{ id: string; buyerName: string; amount: number; date: string }> }>;
   referrals: Array<{
     ownerId: string; ownerName: string; ownerEmail: string; code: string; discountPercent: number;
     paidOrders: number; revenue: number;
@@ -1615,13 +1620,23 @@ export default function AdminPage() {
                 <div className="flex items-center gap-3">
                   {promoLoading && <span className="text-xs text-[#aaa]">Обновляем…</span>}
                   <button onClick={() => { void loadPromos(); void loadLoyaltyStats(); }} className="text-xs font-semibold text-[#E8845A] hover:underline">Обновить</button>
-                  <span className="text-xs text-[#aaa]">{promos.length} шт.</span>
+                  <span className="text-xs text-[#aaa]">{promos.length + 1} шт.</span>
                 </div>
               </div>
               {promoLoadError && <div className="mx-6 mt-4 rounded-2xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600">Не удалось загрузить промокоды: {promoLoadError}</div>}
-              {promos.length === 0 ? (
-                <div className="py-12 text-center text-[#aaa] text-sm">Промокодов нет — создайте первый</div>
-              ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0e8e0] px-6 py-4">
+                <div>
+                  <p className="font-mono font-bold">{DELIVERY_PROMO.code}</p>
+                  <p className="mt-1 text-xs text-[#6b6b6b]">Бесплатно в ПВЗ Ozon · {deliveryPromoDates}, МСК</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isDeliveryPromoActive() ? "bg-green-100 text-green-700" : "bg-[#f0e8e0] text-[#6b6b6b]"}`}>
+                    {isDeliveryPromoActive() ? "Активен" : "Вне срока действия"}
+                  </span>
+                  <a href="#delivery-promo-results" className="text-xs font-semibold text-[#a45730] hover:underline">Кто воспользовался</a>
+                </div>
+              </div>
+              {promos.length > 0 && (
                 <div className="divide-y divide-[#f0e8e0]">
                   {promos.map((p) => (
                     <div key={p.id}>
@@ -1747,9 +1762,23 @@ export default function AdminPage() {
                 {loyaltyStatsError ? <p className="p-6 text-sm text-red-500">{loyaltyStatsError}</p> : !loyaltyStats ? <p className="p-6 text-sm text-[#aaa]">Загружаем статистику…</p> : loyaltyStats.promos.length === 0 ? <p className="p-6 text-sm text-[#aaa]">Пока нет созданных промокодов</p> : (
                   <div className="divide-y divide-[#f5eee8]">
                     {loyaltyStats.promos.map((promo) => (
-                      <div key={promo.code} className="px-6 py-4 flex items-center gap-4">
-                        <div className="min-w-0 flex-1"><p className="font-mono font-bold">{promo.code}</p><p className="text-xs text-[#6b6b6b] mt-1">{promo.ownerName ? `Владелец: ${promo.ownerName}` : "Без указанного владельца"} · скидка {promo.discountPercent}%</p></div>
-                        <div className="text-right shrink-0"><p className="font-bold">{promo.paidOrders} заказ{promo.paidOrders === 1 ? "" : promo.paidOrders < 5 ? "а" : "ов"}</p><p className="text-xs text-[#aaa]">{Math.round(promo.revenue).toLocaleString("ru-RU")} ₽</p></div>
+                      <div key={promo.code} id={promo.code === DELIVERY_PROMO.code ? "delivery-promo-results" : undefined} className="scroll-mt-24 px-6 py-4">
+                        <div className="flex items-center gap-4">
+                          <div className="min-w-0 flex-1"><p className="font-mono font-bold">{promo.code}</p><p className="text-xs text-[#6b6b6b] mt-1">{promo.code === DELIVERY_PROMO.code ? "Бесплатная доставка в ПВЗ Ozon" : `${promo.ownerName ? `Владелец: ${promo.ownerName}` : "Без указанного владельца"} · скидка ${promo.discountPercent}%`}</p></div>
+                          <div className="text-right shrink-0"><p className="font-bold">{promo.paidOrders} заказ{promo.paidOrders === 1 ? "" : promo.paidOrders < 5 ? "а" : "ов"}</p><p className="text-xs text-[#aaa]">{Math.round(promo.revenue).toLocaleString("ru-RU")} ₽</p></div>
+                        </div>
+                        {promo.orders && (promo.orders.length === 0 ? (
+                          <p className="mt-3 text-xs text-[#6b6b6b]">Оплаченных заказов с этим кодом пока нет.</p>
+                        ) : (
+                          <ul className="mt-3 divide-y divide-[#f0e8e0] rounded-2xl border border-[#f0e8e0] bg-[#fffaf7]">
+                            {promo.orders.map((order) => (
+                              <li key={order.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
+                                <span><span className="font-semibold">{order.buyerName}</span><br /><span className="text-xs text-[#6b6b6b]">№ {order.id}{order.date && ` · ${new Date(order.date).toLocaleDateString("ru-RU", { timeZone: "Europe/Moscow" })}`}</span></span>
+                                <span className="font-semibold">{order.amount.toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₽</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ))}
                       </div>
                     ))}
                   </div>
@@ -2824,8 +2853,8 @@ export default function AdminPage() {
                     <div className="flex justify-between text-green-600">
                       <span>
                         Скидка
-                        {selectedOrder.promoCode && ` · ${selectedOrder.promoCode}`}
-                        {selectedOrder.promoDiscountPercent && ` (${selectedOrder.promoDiscountPercent}%)`}
+                        {selectedOrder.promoCode && selectedOrder.promoCode !== DELIVERY_PROMO.code && ` · ${selectedOrder.promoCode}`}
+                        {selectedOrder.promoDiscountPercent ? ` (${selectedOrder.promoDiscountPercent}%)` : null}
                       </span>
                       <span>−{selectedOrder.discount.toLocaleString("ru-RU")} ₽</span>
                     </div>
@@ -2851,7 +2880,7 @@ export default function AdminPage() {
                   {selectedOrder.promoCode && (
                     <p className="text-green-600">
                       Промокод: {selectedOrder.promoCode}
-                      {selectedOrder.promoDiscountPercent ? ` · скидка ${selectedOrder.promoDiscountPercent}%` : ""}
+                      {selectedOrder.promoCode === DELIVERY_PROMO.code ? " · бесплатная доставка" : selectedOrder.promoDiscountPercent ? ` · скидка ${selectedOrder.promoDiscountPercent}%` : ""}
                     </p>
                   )}
                 </div>
