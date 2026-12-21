@@ -97,25 +97,33 @@ body:has(.new-year-snow) .new-year-footer::before {
   transform: scaleX(-1);
 }
 
-body:has(.new-year-snow) .new-year-snow-cap {
-  position: relative;
-}
+@layer components {
+  body:has(.new-year-snow) :where(
+    button,
+    [role="button"],
+    .new-year-snow-cap,
+    a:is([class~="rounded-full"], [class~="rounded-xl"], [class~="rounded-2xl"])[class*="py-"]
+  ) {
+    position: relative;
 
-body:has(.new-year-snow) .new-year-snow-cap::after {
-  position: absolute;
-  top: -3px;
-  right: 12%;
-  width: 3.75rem;
-  height: 0.65rem;
-  content: "";
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 9px 5px, #fff 0 6px, transparent 7px),
-    radial-gradient(ellipse at 25px 3px, #fff 0 8px, transparent 9px),
-    radial-gradient(ellipse at 47px 2px, #fff 0 8px, transparent 9px),
-    linear-gradient(#fff, #eef5f8) center top / 100% 5px no-repeat;
-  border-radius: 60% 51% 52% 42%;
-  filter: drop-shadow(0 1px 1px #365b7333);
+    &::after {
+      position: absolute;
+      top: -2px;
+      right: 12%;
+      width: min(52%, 3.75rem);
+      min-height: 3px;
+      max-height: 0.65rem;
+      aspect-ratio: 5.5;
+      content: "";
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse, #fff 58%, transparent 68%) left bottom / 44% 88% no-repeat,
+        radial-gradient(ellipse, #fff 62%, transparent 72%) center top / 57% 96% no-repeat,
+        radial-gradient(ellipse, #fff 60%, transparent 70%) right top / 44% 84% no-repeat,
+        linear-gradient(#fff, #eaf3f8) center 22% / 78% 48% no-repeat;
+      filter: drop-shadow(0 1px 1px #365b7355);
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
