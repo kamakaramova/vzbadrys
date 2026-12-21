@@ -7,40 +7,16 @@
   color: #fffaf0;
 }
 
-.art,
-.snow {
+.art {
   position: absolute;
   z-index: -1;
   pointer-events: none;
-}
-
-.art {
   inset: 0 0 0 24%;
   background-image:
     linear-gradient(90deg, #093629 0%, transparent 52%),
     url("/new-year-delivery-2026.webp");
   background-size: cover;
   background-position: right 53%;
-}
-
-.snow {
-  inset: 0;
-  background-image:
-    radial-gradient(circle at 34px 22px, #fff8, transparent 2px),
-    radial-gradient(circle at 168px 104px, #fffc, transparent 2.5px),
-    radial-gradient(circle at 108px 213px, #fff8, transparent 1.5px),
-    radial-gradient(circle at 223px 69px, #fff9, transparent 2px);
-  background-size: 246px 246px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .snow {
-    animation: snow 14s linear 3;
-  }
-}
-
-@keyframes snow {
-  to { background-position: 0 246px, 0 246px, 0 246px, 0 246px; }
 }
 
 .content {

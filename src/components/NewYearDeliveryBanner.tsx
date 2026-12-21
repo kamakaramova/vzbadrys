@@ -11,7 +11,6 @@ export default async function NewYearDeliveryBanner({ className }: { className: 
   return (
     <section className={`${styles.banner} ${className}`} aria-label="Новогодняя акция">
       <div aria-hidden="true" className={styles.art} />
-      <div aria-hidden="true" className={styles.snow} />
       <div className={styles.content}>
         <p className={styles.dates}>Новогодняя акция · по 31 декабря включительно</p>
         <h2 className={styles.title}>

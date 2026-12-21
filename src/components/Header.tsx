@@ -78,10 +78,10 @@ export default function Header() {
 
           {/* Иконки справа */}
           <div className="flex items-center gap-2">
-            <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 rounded-full hover:bg-[#fdf8f5] transition-colors text-[#6b6b6b] hover:text-[#E8845A]">
+            <button data-no-snow-cap="" onClick={() => setSearchOpen(!searchOpen)} className="p-2 rounded-full hover:bg-[#fdf8f5] transition-colors text-[#6b6b6b] hover:text-[#E8845A]">
               <Search size={20} />
             </button>
-            <Link href={user ? "/account" : "/auth"} className="flex items-center gap-2 p-2 rounded-full hover:bg-[#fdf8f5] transition-colors text-[#6b6b6b] hover:text-[#E8845A]">
+            <Link data-no-snow-cap="" href={user ? "/account" : "/auth"} className="flex items-center gap-2 p-2 rounded-full hover:bg-[#fdf8f5] transition-colors text-[#6b6b6b] hover:text-[#E8845A]">
               {user ? (
                 <div className="w-7 h-7 rounded-full bg-[#E8845A] text-white text-xs font-bold flex items-center justify-center">
                   {user.name.slice(0, 1).toUpperCase()}
@@ -94,6 +94,7 @@ export default function Header() {
             {/* Корзина с мини-дропдауном */}
             <div className="relative">
               <button
+                data-no-snow-cap=""
                 onClick={() => setCartOpen(!cartOpen)}
                 className="relative p-2 rounded-full hover:bg-[#fdf8f5] transition-colors text-[#6b6b6b] hover:text-[#E8845A]"
               >
@@ -175,7 +176,7 @@ export default function Header() {
               )}
             </div>
 
-            <button className="lg:hidden p-2 rounded-full hover:bg-[#fdf8f5] transition-colors" onClick={() => setMobileOpen(!mobileOpen)}>
+            <button data-no-snow-cap="" className="lg:hidden p-2 rounded-full hover:bg-[#fdf8f5] transition-colors" onClick={() => setMobileOpen(!mobileOpen)}>
               {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>

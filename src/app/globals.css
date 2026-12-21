@@ -29,33 +29,37 @@ html { scroll-behavior: smooth; }
   pointer-events: none;
 }
 
-.new-year-snow::before,
-.new-year-snow::after {
+.new-year-snow > span {
   position: absolute;
-  inset: -256px 0 0;
+  top: -32px;
+  aspect-ratio: 1;
+  animation: new-year-snowfall linear infinite;
+}
+
+.new-year-snow > span::before {
+  display: block;
+  width: 100%;
+  height: 100%;
   content: "";
-  background-size: 276px 256px;
-  transform: translateY(0);
-}
-
-.new-year-snow::before {
-  background-image:
-    radial-gradient(circle at 41px 33px, #fff 1px, #68959e60 1.6px, transparent 2.8px),
-    radial-gradient(circle at 168px 104px, #fff 1.2px, #68959e70 2px, transparent 3.2px),
-    radial-gradient(circle at 86px 207px, #fff 0.8px, #68959e55 1.4px, transparent 2.5px),
-    radial-gradient(circle at 233px 190px, #fff 1.25px, #68959e65 2px, transparent 3px);
-  animation: new-year-snowfall 14s linear infinite;
-}
-
-.new-year-snow::after {
-  background-image:
-    radial-gradient(circle at 63px 145px, #fff 1.3px, #6e9da46b 2.2px, transparent 3.5px),
-    radial-gradient(circle at 201px 57px, #fff 1px, #6e9da460 1.7px, transparent 2.8px);
-  animation: new-year-snowfall 21s -9s linear infinite;
+  background: url("/winter-snowflake.webp") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #365b7333);
+  animation: new-year-snow-drift 8s ease-in-out infinite alternate;
+  animation-delay: inherit;
 }
 
 @keyframes new-year-snowfall {
-  to { transform: translateY(256px); }
+  to { transform: translateY(calc(100dvh + 64px)); }
+}
+
+@keyframes new-year-snow-drift {
+  from { transform: translateX(0) rotate(-18deg); }
+  to { transform: translateX(var(--snow-drift)) rotate(43deg); }
+}
+
+@media (max-width: 640px) {
+  .new-year-snow > span:nth-child(n + 7) {
+    display: none;
+  }
 }
 
 .new-year-footer {
@@ -103,7 +107,7 @@ body:has(.new-year-snow) .new-year-footer::before {
     [role="button"],
     .new-year-snow-cap,
     a:is([class~="rounded-full"], [class~="rounded-xl"], [class~="rounded-2xl"])[class*="py-"]
-  ) {
+  ):not(:where([data-no-snow-cap])) {
     position: relative;
 
     &::after {
@@ -120,9 +124,8 @@ body:has(.new-year-snow) .new-year-footer::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .new-year-snow::before,
-  .new-year-snow::after {
-    animation: none;
+  .new-year-snow > span {
+    display: none;
   }
 }
 
