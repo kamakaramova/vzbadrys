@@ -108,20 +108,13 @@ body:has(.new-year-snow) .new-year-footer::before {
 
     &::after {
       position: absolute;
-      top: -2px;
-      right: 12%;
-      width: min(52%, 3.75rem);
-      min-height: 3px;
-      max-height: 0.65rem;
-      aspect-ratio: 5.5;
+      top: 0;
+      inset-inline: min(18%, 1.125rem);
+      height: clamp(3px, 19%, 11px);
       content: "";
       pointer-events: none;
-      background:
-        radial-gradient(ellipse, #fff 58%, transparent 68%) left bottom / 44% 88% no-repeat,
-        radial-gradient(ellipse, #fff 62%, transparent 72%) center top / 57% 96% no-repeat,
-        radial-gradient(ellipse, #fff 60%, transparent 70%) right top / 44% 84% no-repeat,
-        linear-gradient(#fff, #eaf3f8) center 22% / 78% 48% no-repeat;
-      filter: drop-shadow(0 1px 1px #365b7355);
+      background: url("/button-snow.webp") center / 100% 100% no-repeat;
+      transform: translateY(-42%);
     }
   }
 }
