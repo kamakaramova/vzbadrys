@@ -297,7 +297,7 @@ export default function ProductClient({
               <button
                 onClick={handleAddToCart}
                 disabled={!product.inStock}
-                className={`min-w-[190px] flex-1 flex items-center justify-center gap-2 font-semibold py-3 rounded-full transition-all disabled:cursor-not-allowed disabled:bg-[#b9b5b2] disabled:text-white ${added ? "bg-green-500 text-white" : "bg-[#E8845A] hover:bg-[#d4703f] text-white hover:-translate-y-0.5 hover:shadow-lg"}`}
+                className={`new-year-snow-cap min-w-[190px] flex-1 flex items-center justify-center gap-2 font-semibold py-3 rounded-full transition-all disabled:cursor-not-allowed disabled:bg-[#b9b5b2] disabled:text-white ${added ? "bg-green-500 text-white" : "bg-[#E8845A] hover:bg-[#d4703f] text-white hover:-translate-y-0.5 hover:shadow-lg"}`}
               >
                 {!product.inStock ? "Временно нет в наличии" : added ? <><Check size={18} /> Добавлено!</> : <><ShoppingCart size={18} /> В корзину</>}
               </button>

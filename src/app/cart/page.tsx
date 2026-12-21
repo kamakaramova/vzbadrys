@@ -11,7 +11,9 @@ import { supabase } from "@/lib/supabase";
 import { useBonusBalance } from "@/lib/useBonusBalance";
 import { productImagePaths } from "@/lib/productImages";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
-import { getOzonPvzDeliveryPrice, isNewYearDeliveryActive } from "@/lib/deliveryPricing";
+import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
+import NewYearDeliveryNotice from "@/components/NewYearDeliveryNotice";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 
@@ -40,7 +42,7 @@ export default function CartPage() {
   const [promoError, setPromoError] = useState("");
   const [referralError, setReferralError] = useState("");
   const freeDeliveryThreshold = 3000;
-  const newYearDeliveryActive = isNewYearDeliveryActive();
+  const newYearDeliveryActive = useNewYearDelivery();
   const isDeliveryPromo = promoCode === DELIVERY_PROMO.code;
   const promoFreeDelivery = isDeliveryPromo && isDeliveryPromoActive();
   const promoDiscountAmount = calculatePromoDiscountAmount(items, promoDiscount, promoProductIds);
@@ -330,27 +332,30 @@ export default function CartPage() {
                       <span className="text-[#E8845A] font-semibold">−{referralDiscountAmount.toLocaleString("ru-RU")} ₽</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-[#6b6b6b]">{newYearDeliveryActive ? "Доставка в ПВЗ Ozon" : "Доставка"}</span>
-                    <span className="text-green-600 font-semibold">
-                      {amountToFreeDelivery === 0 ? "0 ₽" : `${newYearDeliveryActive ? "" : "от "}${getOzonPvzDeliveryPrice()} ₽`}
-                    </span>
-                  </div>
+                  {(!newYearDeliveryActive || amountToFreeDelivery === 0) && (
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="text-[#6b6b6b]">{newYearDeliveryActive ? "Доставка в ПВЗ Ozon" : "Доставка"}</span>
+                      <span className="whitespace-nowrap text-green-600 font-semibold">
+                        {amountToFreeDelivery === 0 ? "0 ₽" : `от ${getOzonPvzDeliveryPrice()} ₽`}
+                      </span>
+                    </div>
+                  )}
+                  {newYearDeliveryActive && <NewYearDeliveryNotice />}
                   <p className="text-xs text-[#aaa] bg-[#fdf8f5] rounded-xl p-3">
                     Самовывоз в Казани и Столбище бесплатный. Адрес или другой способ доставки выберите при оформлении.
                   </p>
                 </div>
 
                 <div className="border-t border-[#f0e8e0] pt-4 mb-6">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-3">
                     <span className="font-bold text-lg">Предварительная стоимость</span>
-                    <span className="font-bold text-xl text-[#E8845A]">{total.toLocaleString("ru-RU")} ₽</span>
+                    <span className="font-bold text-xl text-[#E8845A] whitespace-nowrap">{total.toLocaleString("ru-RU")} ₽</span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => router.push("/checkout")}
-                  className="w-full bg-[#E8845A] hover:bg-[#d4703f] text-white font-bold py-4 rounded-full transition-all hover:-translate-y-0.5 hover:shadow-lg text-base flex items-center justify-center gap-2"
+                  className="new-year-snow-cap w-full bg-[#E8845A] hover:bg-[#d4703f] text-white font-bold py-4 rounded-full transition-all hover:-translate-y-0.5 hover:shadow-lg text-base flex items-center justify-center gap-2"
                 >
                   <ShoppingBag size={18} />
                   Оформить заказ

@@ -1,0 +1,67 @@
+.notice {
+  padding: 0.875rem 1rem;
+  border-radius: 1rem;
+  background-color: #093629;
+  background-image:
+    linear-gradient(90deg, #093629 18%, #093629ed 55%, #09362950 100%),
+    url("/new-year-delivery-2026.webp");
+  background-size: cover, auto 160%;
+  background-position: center, right 43%;
+  background-repeat: no-repeat;
+  color: #fffaf0;
+}
+
+.dates {
+  max-width: 20rem;
+  color: #ffe2d6;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.offer {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.45rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.offer strong {
+  padding: 0.14rem 0.46rem;
+  border-radius: 0.42rem;
+  background: #a71a2c;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.terms {
+  margin: 0.12rem 0 0;
+  color: #e4f0e9;
+  font-size: 0.75rem;
+}
+
+.deadline {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  padding: 0.28rem 0.5rem;
+  border-radius: 0.45rem;
+  background: #0c4735;
+  color: #fff5ee;
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.deadline svg {
+  flex: none;
+  color: #ffc0ad;
+}

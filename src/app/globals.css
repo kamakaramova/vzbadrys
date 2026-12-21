@@ -21,6 +21,110 @@ body {
 
 html { scroll-behavior: smooth; }
 
+.new-year-snow {
+  position: fixed;
+  z-index: 45;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.new-year-snow::before,
+.new-year-snow::after {
+  position: absolute;
+  inset: -256px 0 0;
+  content: "";
+  background-size: 276px 256px;
+  transform: translateY(0);
+}
+
+.new-year-snow::before {
+  background-image:
+    radial-gradient(circle at 41px 33px, #fff 1px, #68959e60 1.6px, transparent 2.8px),
+    radial-gradient(circle at 168px 104px, #fff 1.2px, #68959e70 2px, transparent 3.2px),
+    radial-gradient(circle at 86px 207px, #fff 0.8px, #68959e55 1.4px, transparent 2.5px),
+    radial-gradient(circle at 233px 190px, #fff 1.25px, #68959e65 2px, transparent 3px);
+  animation: new-year-snowfall 14s linear infinite;
+}
+
+.new-year-snow::after {
+  background-image:
+    radial-gradient(circle at 63px 145px, #fff 1.3px, #6e9da46b 2.2px, transparent 3.5px),
+    radial-gradient(circle at 201px 57px, #fff 1px, #6e9da460 1.7px, transparent 2.8px);
+  animation: new-year-snowfall 21s -9s linear infinite;
+}
+
+@keyframes new-year-snowfall {
+  to { transform: translateY(256px); }
+}
+
+.new-year-footer {
+  display: none;
+}
+
+[data-new-year-option] {
+  border-color: #b6d2c4;
+  background-color: #f3f8f5;
+}
+
+[data-new-year-option="selected"],
+[data-new-year-option]:hover {
+  border-color: #27765b;
+}
+
+body:has(.new-year-snow) .new-year-footer {
+  display: block;
+  position: relative;
+  height: clamp(5.5rem, 11vw, 9.5rem);
+  overflow: hidden;
+  background: #093629;
+}
+
+body:has(.new-year-snow) .new-year-footer::before,
+body:has(.new-year-snow) .new-year-footer::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(57%, 48rem);
+  content: "";
+  background-image: url("/new-year-delivery-2026.webp");
+  background-position: right 65%;
+  background-size: cover;
+  mask-image: linear-gradient(90deg, transparent, #000 57%);
+}
+
+body:has(.new-year-snow) .new-year-footer::before {
+  inset: 0 auto 0 0;
+  transform: scaleX(-1);
+}
+
+body:has(.new-year-snow) .new-year-snow-cap {
+  position: relative;
+}
+
+body:has(.new-year-snow) .new-year-snow-cap::after {
+  position: absolute;
+  top: -3px;
+  right: 12%;
+  width: 3.75rem;
+  height: 0.65rem;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 9px 5px, #fff 0 6px, transparent 7px),
+    radial-gradient(ellipse at 25px 3px, #fff 0 8px, transparent 9px),
+    radial-gradient(ellipse at 47px 2px, #fff 0 8px, transparent 9px),
+    linear-gradient(#fff, #eef5f8) center top / 100% 5px no-repeat;
+  border-radius: 60% 51% 52% 42%;
+  filter: drop-shadow(0 1px 1px #365b7333);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-year-snow::before,
+  .new-year-snow::after {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
   input,
   select,

@@ -16,6 +16,8 @@ import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
 import { Check, MapPin, Package, CreditCard, MessageSquare } from "lucide-react";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
+import NewYearDeliveryNotice, { NewYearDeliveryDeadline } from "@/components/NewYearDeliveryNotice";
+import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
 
 type DeliveryMethod = "pickup" | "sdek_pvz" | "yandex_pvz" | "ozon_pvz" | "pochta";
 type PublicDeliverySettings = {
@@ -171,6 +173,7 @@ export default function CheckoutPage() {
   const discountedSubtotal = Math.max(0, subtotal - promoDiscountAmount - referralDiscountAmount - allowedBonusPayment);
   const deliveryRestriction = delivery === "pickup" ? null : getDeliveryRestriction(form);
   const ozonPvzPrice = getOzonPvzDeliveryPrice();
+  const newYearDeliveryActive = useNewYearDelivery();
   const isDeliveryPromo = promoCode === DELIVERY_PROMO.code;
   const promoFreeDelivery = isDeliveryPromo && isDeliveryPromoActive();
 
@@ -192,6 +195,8 @@ export default function CheckoutPage() {
     ? (discountedSubtotal >= 3000 ? 0 : pochtaPoint?.deliveryPriceKopecks)
     : selectedDelivery.price * 100;
   const deliveryPrice = (deliveryPriceKopecks ?? 0) / 100;
+  const showNewYearDelivery = newYearDeliveryActive && deliveryOptions.some((option) => option.id === "ozon_pvz");
+  const appliesNewYearRate = showNewYearDelivery && delivery === "ozon_pvz" && deliveryPrice > 0;
   const formatPrice = (price: number) => price.toLocaleString("ru-RU", {
     minimumFractionDigits: Number.isInteger(price) ? 0 : 2,
     maximumFractionDigits: 2,
@@ -375,10 +380,14 @@ export default function CheckoutPage() {
                 <ShippingDelayNotice className="mb-5" />
                 <div className="space-y-3 mb-5">
                   {deliveryOptions.map((opt) => (
-                    <label key={opt.id} className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all ${delivery === opt.id ? "border-[#E8845A] bg-[#fff8f5]" : "border-[#f0e8e0] hover:border-[#f5c9b0]"}`}>
+                    <label
+                      key={opt.id}
+                      data-new-year-option={showNewYearDelivery && opt.id === "ozon_pvz" ? (delivery === opt.id ? "selected" : "available") : undefined}
+                      className={`flex items-start gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all ${delivery === opt.id ? "border-[#E8845A] bg-[#fff8f5]" : "border-[#f0e8e0] hover:border-[#f5c9b0]"}`}
+                    >
                       <input type="radio" name="delivery" value={opt.id} checked={delivery === opt.id} onChange={() => setDelivery(opt.id)} className="mt-0.5 accent-[#E8845A]" />
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
                           <p className="font-semibold text-sm">{opt.label}</p>
                           <span className={`text-sm font-bold ${opt.id === "pochta" ? (delivery === "pochta" && deliveryPriceKopecks === 0 ? "text-green-600" : "text-[#1a1a1a]") : (opt.price === 0 ? "text-green-600" : "text-[#1a1a1a]")}`}>
                             {opt.id === "pochta"
@@ -387,6 +396,7 @@ export default function CheckoutPage() {
                           </span>
                         </div>
                         <p className="text-xs text-[#aaa] mt-0.5">{opt.desc} · {opt.days}</p>
+                        {showNewYearDelivery && opt.id === "ozon_pvz" && <NewYearDeliveryDeadline />}
                       </div>
                     </label>
                   ))}
@@ -598,16 +608,19 @@ export default function CheckoutPage() {
                   {allowedBonusPayment > 0 && (
                     <div className="flex justify-between text-sm"><span className="text-[#E8845A]">Бонусы</span><span className="text-[#E8845A] font-semibold">−{allowedBonusPayment.toLocaleString("ru-RU")} ₽</span></div>
                   )}
-                  <div className="flex justify-between text-sm">
-                    <span className="text-[#6b6b6b]">
-                      {promoFreeDelivery && delivery === "ozon_pvz" ? `Доставка по промокоду ${promoCode}` : "Доставка"}
-                    </span>
-                    <span className={deliveryPriceKopecks === 0 ? "text-green-600 font-semibold" : ""}>
-                      {delivery === "pochta" && deliveryPriceKopecks === undefined
-                        ? "Выберите отделение"
-                        : deliveryPriceKopecks === 0 ? "Бесплатно" : `${formatPrice(deliveryPrice)} ₽`}
-                    </span>
-                  </div>
+                  {!appliesNewYearRate && (
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="text-[#6b6b6b]">
+                        {promoFreeDelivery && delivery === "ozon_pvz" ? `Доставка по промокоду ${promoCode}` : "Доставка"}
+                      </span>
+                      <span className={deliveryPriceKopecks === 0 ? "text-green-600 font-semibold" : ""}>
+                        {delivery === "pochta" && deliveryPriceKopecks === undefined
+                          ? "Выберите отделение"
+                          : deliveryPriceKopecks === 0 ? "Бесплатно" : `${formatPrice(deliveryPrice)} ₽`}
+                      </span>
+                    </div>
+                  )}
+                  {showNewYearDelivery && <NewYearDeliveryNotice />}
                 </div>
 
                 <div className="border-t border-[#f0e8e0] pt-4 mb-6">
@@ -674,7 +687,7 @@ export default function CheckoutPage() {
                   onClick={handleSubmit}
                   disabled={submitting || !canProceedToPayment}
                   aria-describedby={!canProceedToPayment ? "checkout-readiness" : undefined}
-                  className={`w-full font-bold py-4 rounded-full text-base transition-all flex items-center justify-center gap-2 ${
+                  className={`new-year-snow-cap w-full font-bold py-4 rounded-full text-base transition-all flex items-center justify-center gap-2 ${
                     submitting || !canProceedToPayment
                       ? "bg-[#f5c9b0] text-[#7a4a36] cursor-not-allowed"
                       : "bg-[#E8845A] text-white hover:bg-[#d4703f] hover:-translate-y-0.5 hover:shadow-lg"

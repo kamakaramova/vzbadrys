@@ -4,6 +4,7 @@ import PaymentLogos from "@/components/PaymentLogos";
 export default function Footer() {
   return (
     <footer className="bg-[#fdf8f5] border-t border-[#f0e8e0] mt-20">
+      <div aria-hidden="true" className="new-year-footer" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Бренд */}

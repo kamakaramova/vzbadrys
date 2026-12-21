@@ -3,6 +3,7 @@ import "./globals.css";
 import CookieBanner from "@/components/CookieBanner";
 import AuthBootstrap from "@/components/AuthBootstrap";
 import YandexMetrika from "@/components/YandexMetrika";
+import NewYearSnow from "@/components/NewYearSnow";
 import { SITE_URL } from "@/lib/siteUrl";
 
 export const metadata: Metadata = {
@@ -39,6 +40,7 @@ export default function RootLayout({
         <YandexMetrika />
         {children}
         <CookieBanner />
+        <NewYearSnow />
       </body>
     </html>
   );
