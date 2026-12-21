@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { MessageCircle } from "lucide-react";
+import { MAX_CHANNEL_URL } from "@/lib/socialLinks";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -79,6 +81,23 @@ export default function ContactsPage() {
                   <p className="text-xs text-[#aaa] mt-0.5">Пн–Пт, 10:00–19:00 МСК</p>
                 </div>
                 <span className="text-[#aaa] group-hover:text-[#E8845A] transition-colors text-xl">→</span>
+              </a>
+
+              <a
+                href={MAX_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-5 bg-white border border-[#f0e8e0] rounded-3xl p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all group"
+              >
+                <div className="w-14 h-14 rounded-2xl bg-[#FDDCCA] flex items-center justify-center flex-shrink-0">
+                  <MessageCircle size={26} aria-hidden="true" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-base">MAX</p>
+                  <p className="text-[#E8845A] text-sm font-semibold">Канал «взБАДрись»</p>
+                  <p className="text-xs text-[#6b6b6b] mt-0.5">Новости и акции</p>
+                </div>
+                <span aria-hidden="true" className="text-[#aaa] group-hover:text-[#E8845A] transition-colors text-xl">→</span>
               </a>
 
               {/* Instagram */}

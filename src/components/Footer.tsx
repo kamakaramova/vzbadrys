@@ -1,5 +1,6 @@
 import Link from "next/link";
 import PaymentLogos from "@/components/PaymentLogos";
+import { MAX_CHANNEL_URL } from "@/lib/socialLinks";
 
 export default function Footer() {
   return (
@@ -48,6 +49,7 @@ export default function Footer() {
             <h4 className="font-semibold text-sm mb-4">Контакты</h4>
             <ul className="flex flex-col gap-2.5">
               <li className="text-sm text-[#6b6b6b]">Telegram: <a href="https://t.me/vzbadris" className="hover:text-[#E8845A] transition-colors">@vzbadris</a></li>
+              <li className="text-sm text-[#6b6b6b]"><a href={MAX_CHANNEL_URL} className="hover:text-[#E8845A] transition-colors">Канал «взБАДрись» в MAX</a></li>
               <li className="text-sm text-[#6b6b6b]">Instagram*: <a href="https://instagram.com/vzbadris" className="hover:text-[#E8845A] transition-colors">@vzbadris</a></li>
               <li className="text-sm text-[#6b6b6b]">Почта: <a href="mailto:vzbadris@yandex.ru" className="hover:text-[#E8845A] transition-colors">vzbadris@yandex.ru</a></li>
             </ul>
