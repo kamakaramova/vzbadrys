@@ -18,7 +18,11 @@ export default async function NewYearDeliveryBanner({ className }: { className: 
           Доставка в ПВЗ&nbsp;Ozon
           <span className={styles.price}>за {NEW_YEAR_DELIVERY.price}&nbsp;₽</span>
         </h2>
-        <p className={styles.details}>Цена применится автоматически. От 3&nbsp;000&nbsp;₽ доставим бесплатно.</p>
+        <p className={styles.details}>
+          Цена применится автоматически.
+          <br />
+          От 3&nbsp;000&nbsp;₽ доставим бесплатно.
+        </p>
         <Link href="/catalog" className={`new-year-snow-cap ${styles.action}`}>Собрать заказ <ArrowRight size={17} aria-hidden="true" /></Link>
       </div>
     </section>
