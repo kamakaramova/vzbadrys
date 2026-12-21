@@ -209,7 +209,7 @@ function exportCSV(rows: Record<string, string | number>[], filename: string) {
 
 function SIcon({ f, cur, dir }: { f: string; cur: string; dir: SortDir }) {
   return (
-    <span className="inline-flex ml-1 opacity-40">
+    <span aria-hidden="true" className={`inline-flex ml-1 ${cur === f ? "text-[#a34c29]" : "opacity-40"}`}>
       {cur === f ? (dir === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />) : <ChevronDown size={12} />}
     </span>
   );
@@ -234,7 +234,7 @@ export default function AdminPage() {
   const [orderSortField, setOrderSortField] = useState<OrderSortField>("date");
   const [orderSortDir, setOrderSortDir] = useState<SortDir>("desc");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [selectedCustomerKey, setSelectedCustomerKey] = useState<string | null>(null);
   const [editStatus, setEditStatus] = useState<Order["status"]>("processing");
   const [editTrack, setEditTrack] = useState("");
   const [statusSaved, setStatusSaved] = useState(false);
@@ -783,7 +783,8 @@ export default function AdminPage() {
       );
       const lastOrder = sorted.length > 0 ? sorted[0].date : null;
       const bonusOwner = group.profiles.find((profile) => Object.prototype.hasOwnProperty.call(bonusBalances, profile.id));
-      return { ...u, bonusPoints: bonusOwner ? Number(bonusBalances[bonusOwner.id] || 0) : 0, totalSpent, ordersCount, avgCheck, lastOrder, userOrders };
+      const customerKey = group.keys.values().next().value ?? `order:${userOrders[0].id}`;
+      return { ...u, customerKey, bonusPoints: bonusOwner ? Number(bonusBalances[bonusOwner.id] || 0) : 0, totalSpent, ordersCount, avgCheck, lastOrder, userOrders };
     });
   }, [users, orders, bonusBalances]);
 
@@ -797,26 +798,17 @@ export default function AdminPage() {
       return matchesSearch(customerSearch, c.name, c.email, c.phone);
     });
     return [...filtered].sort((a, b) => {
-      let va: number | string;
-      let vb: number | string;
-      if (sortField === "lastOrder") {
-        va = a.lastOrder ? new Date(a.lastOrder).getTime() : 0;
-        vb = b.lastOrder ? new Date(b.lastOrder).getTime() : 0;
-      } else if (sortField === "createdAt") {
-        va = new Date(a.createdAt).getTime();
-        vb = new Date(b.createdAt).getTime();
-      } else {
-        va = (a as Record<string, unknown>)[sortField] as string ?? "";
-        vb = (b as Record<string, unknown>)[sortField] as string ?? "";
+      const [first, second] = sortDir === "asc" ? [a, b] : [b, a];
+      switch (sortField) {
+        case "name":
+        case "email":
+          return first[sortField].localeCompare(second[sortField], "ru");
+        case "lastOrder":
+        case "createdAt":
+          return (Date.parse(first[sortField] ?? "") || 0) - (Date.parse(second[sortField] ?? "") || 0);
+        default:
+          return first[sortField] - second[sortField];
       }
-      if (typeof va === "string" && typeof vb === "string") {
-        return sortDir === "asc"
-          ? va.localeCompare(vb, "ru")
-          : vb.localeCompare(va, "ru");
-      }
-      return sortDir === "asc"
-        ? (va as number) - (vb as number)
-        : (vb as number) - (va as number);
     });
   }, [customerStats, customerSearch, sortField, sortDir]);
 
@@ -993,8 +985,8 @@ export default function AdminPage() {
     }
   };
 
-  const selectedCustomer = selectedCustomerId !== null
-    ? customerStats.find((c) => c.id === selectedCustomerId)
+  const selectedCustomer = selectedCustomerKey !== null
+    ? customerStats.find((c) => c.customerKey === selectedCustomerKey)
     : null;
 
   if (!mounted) {
@@ -1186,7 +1178,7 @@ export default function AdminPage() {
                       .sort((a, b) => b.totalSpent - a.totalSpent)
                       .slice(0, 8)
                       .map((c, i) => (
-                        <div key={c.id} className="flex items-center gap-3 py-2 border-b border-[#f0e8e0] last:border-0">
+                        <div key={c.customerKey} className="flex items-center gap-3 py-2 border-b border-[#f0e8e0] last:border-0">
                           <span className="w-5 text-xs text-[#aaa] font-bold">{i + 1}</span>
                           <div className="w-7 h-7 rounded-full bg-[#FDDCCA] flex items-center justify-center text-xs font-bold text-[#8b4513] flex-shrink-0">
                             {c.name.slice(0, 1).toUpperCase()}
@@ -1404,8 +1396,17 @@ export default function AdminPage() {
                           ["lastOrder", "Посл. заказ"],
                         ] as [SortField, string][]
                       ).map(([field, label]) => (
-                        <th key={field} className="text-left px-5 py-3">
-                          <button onClick={() => toggleSort(field)} className="flex items-center hover:text-[#1a1a1a]">
+                        <th
+                          key={field}
+                          scope="col"
+                          aria-sort={sortField === field ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+                          className="p-0 text-left"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(field)}
+                            className={`flex w-full cursor-pointer items-center px-5 py-3 text-left hover:text-[#1a1a1a] ${sortField === field ? "text-[#a34c29]" : ""}`}
+                          >
                             {label}<SIcon f={field} cur={sortField} dir={sortDir} />
                           </button>
                         </th>
@@ -1417,7 +1418,7 @@ export default function AdminPage() {
                     {sortedCustomers.length === 0 ? (
                       <tr><td colSpan={9} className="text-center py-12 text-[#aaa] text-sm">Покупателей нет</td></tr>
                     ) : sortedCustomers.map((c) => (
-                      <tr key={c.id} className="border-b border-[#f0e8e0] last:border-0 hover:bg-[#fdf8f5] transition-colors">
+                      <tr key={c.customerKey} className="border-b border-[#f0e8e0] last:border-0 hover:bg-[#fdf8f5] transition-colors">
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-full bg-[#FDDCCA] flex items-center justify-center text-xs font-bold text-[#8b4513] flex-shrink-0">
@@ -1440,7 +1441,7 @@ export default function AdminPage() {
                         </td>
                         <td className="px-5 py-3">
                           <button
-                            onClick={() => setSelectedCustomerId(c.id)}
+                            onClick={() => setSelectedCustomerKey(c.customerKey)}
                             className="flex items-center gap-1 text-xs text-[#E8845A] hover:underline font-semibold whitespace-nowrap"
                           >
                             <Eye size={13} /> Профиль
@@ -2990,11 +2991,11 @@ export default function AdminPage() {
 
       {/* Модал: профиль покупателя */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setSelectedCustomerId(null)}>
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => setSelectedCustomerKey(null)}>
           <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b border-[#f0e8e0] px-6 py-4 flex items-center justify-between rounded-t-3xl">
               <p className="font-bold">Профиль покупателя</p>
-              <button onClick={() => setSelectedCustomerId(null)}><X size={20} className="text-[#aaa] hover:text-[#1a1a1a]" /></button>
+              <button onClick={() => setSelectedCustomerKey(null)}><X size={20} className="text-[#aaa] hover:text-[#1a1a1a]" /></button>
             </div>
             <div className="p-6 space-y-5">
               <div className="flex items-center gap-4">
