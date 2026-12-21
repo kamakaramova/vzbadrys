@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import PaymentLogos from "@/components/PaymentLogos";
 import { MAX_CHANNEL_URL } from "@/lib/socialLinks";
 
@@ -6,7 +7,20 @@ export default function Footer() {
   return (
     <footer className="bg-[#fdf8f5] border-t border-[#f0e8e0] mt-20">
       <div aria-hidden="true" className="new-year-footer" />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 pt-8">
+        <div className="mb-9 flex sm:justify-end">
+          <a
+            id="max-channel"
+            href={MAX_CHANNEL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full min-h-11 scroll-mt-40 items-center gap-3 rounded-2xl border border-[#d9d0ff] bg-[#eee9ff] px-4 py-2.5 text-sm font-bold text-[#3d297e] transition-colors hover:bg-[#e2d9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6551ae] sm:w-auto"
+          >
+            <MessageCircle size={19} aria-hidden="true" />
+            <span>Мы в MAX</span>
+            <ArrowUpRight size={16} aria-hidden="true" className="ml-auto" />
+          </a>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Бренд */}
           <div className="md:col-span-1">
@@ -49,7 +63,6 @@ export default function Footer() {
             <h4 className="font-semibold text-sm mb-4">Контакты</h4>
             <ul className="flex flex-col gap-2.5">
               <li className="text-sm text-[#6b6b6b]">Telegram: <a href="https://t.me/vzbadris" className="hover:text-[#E8845A] transition-colors">@vzbadris</a></li>
-              <li className="text-sm text-[#6b6b6b]"><a href={MAX_CHANNEL_URL} className="hover:text-[#E8845A] transition-colors">Канал «взБАДрись» в MAX</a></li>
               <li className="text-sm text-[#6b6b6b]">Instagram*: <a href="https://instagram.com/vzbadris" className="hover:text-[#E8845A] transition-colors">@vzbadris</a></li>
               <li className="text-sm text-[#6b6b6b]">Почта: <a href="mailto:vzbadris@yandex.ru" className="hover:text-[#E8845A] transition-colors">vzbadris@yandex.ru</a></li>
             </ul>
