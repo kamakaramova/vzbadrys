@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useAuthStore, Order, STATUS_LABELS } from "@/store/authStore";
 import {
   BarChart2, Users, ShoppingBag, TrendingUp,
@@ -300,9 +300,11 @@ export default function AdminPage() {
   const [loyaltyStats, setLoyaltyStats] = useState<LoyaltyStats | null>(null);
   const [loyaltyStatsError, setLoyaltyStatsError] = useState("");
   const [bonusStats, setBonusStats] = useState<BonusStats | null>(null);
-  const [bonusBalances, setBonusBalances] = useState<Record<string, number>>({});
   const [bonusStatsLoading, setBonusStatsLoading] = useState(false);
   const [bonusStatsError, setBonusStatsError] = useState("");
+  const bonusBalances = bonusStats?.balancesByUser;
+  const bonusStatsRequest = useRef<AbortController | null>(null);
+  const showBonusStats = tab === "customers" || tab === "bonuses";
   const [collagenSurveyStats, setCollagenSurveyStats] = useState<CollagenSurveyStats | null>(null);
   const [collagenSurveyLoading, setCollagenSurveyLoading] = useState(false);
   const [collagenSurveyError, setCollagenSurveyError] = useState("");
@@ -453,22 +455,45 @@ export default function AdminPage() {
     }
   };
 
-  const loadBonusStats = async (password = pw) => {
-    if (!password) return;
+  const loadBonusStats = useCallback(async () => {
+    if (!pw || bonusStatsRequest.current) return;
+    const request = new AbortController();
+    bonusStatsRequest.current = request;
+    const timeout = window.setTimeout(() => request.abort(), 15_000);
     setBonusStatsLoading(true);
     setBonusStatsError("");
     try {
-      const response = await fetch("/api/admin/bonus-stats", { headers: { "x-admin-password": password }, cache: "no-store" });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !Array.isArray(data.missingOrders)) throw new Error(data.error || "Не удалось загрузить бонусы");
+      const response = await fetch("/api/admin/bonus-stats", {
+        headers: { "x-admin-password": pw },
+        cache: "no-store",
+        signal: request.signal,
+      });
+      if (bonusStatsRequest.current !== request) return;
+      if (response.status === 401) {
+        setBonusStats(null);
+        setBonusStatsError("Сессия истекла. Войдите в админку снова.");
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (bonusStatsRequest.current !== request) return;
+      if (!Array.isArray(data?.missingOrders) || !data?.balancesByUser ||
+          typeof data.balancesByUser !== "object" || Array.isArray(data.balancesByUser)) {
+        throw new Error();
+      }
       setBonusStats(data as BonusStats);
-      setBonusBalances(data.balancesByUser && typeof data.balancesByUser === "object" ? data.balancesByUser as Record<string, number> : {});
-    } catch (error) {
-      setBonusStatsError(error instanceof Error ? error.message : "Не удалось загрузить бонусы");
+    } catch {
+      if (bonusStatsRequest.current === request) {
+        setBonusStatsError("Не удалось загрузить бонусы. Попробуйте обновить данные.");
+      }
     } finally {
-      setBonusStatsLoading(false);
+      window.clearTimeout(timeout);
+      if (bonusStatsRequest.current === request) {
+        bonusStatsRequest.current = null;
+        setBonusStatsLoading(false);
+      }
     }
-  };
+  }, [pw]);
 
   const loadCollagenSurveyStats = async (password = pw) => {
     if (!password) return;
@@ -674,12 +699,10 @@ export default function AdminPage() {
   }, [authed, tab]);
 
   useEffect(() => {
-    if (authed && tab === "bonuses") void loadBonusStats();
-  }, [authed, tab]);
-
-  useEffect(() => {
-    if (authed && tab === "customers") void loadBonusStats();
-  }, [authed, tab]);
+    if (!authed || !showBonusStats) return;
+    const timer = window.setTimeout(() => void loadBonusStats(), 0);
+    return () => window.clearTimeout(timer);
+  }, [authed, showBonusStats, loadBonusStats]);
 
   useEffect(() => {
     if (authed && tab === "feedback") {
@@ -782,9 +805,12 @@ export default function AdminPage() {
         (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
       );
       const lastOrder = sorted.length > 0 ? sorted[0].date : null;
-      const bonusOwner = group.profiles.find((profile) => Object.prototype.hasOwnProperty.call(bonusBalances, profile.id));
+      const bonusOwner = bonusBalances && group.profiles.find((profile) =>
+        Object.prototype.hasOwnProperty.call(bonusBalances, profile.id)
+      );
+      const bonusPoints = bonusBalances ? (bonusOwner ? bonusBalances[bonusOwner.id] : 0) : null;
       const customerKey = group.keys.values().next().value ?? `order:${userOrders[0].id}`;
-      return { ...u, customerKey, bonusPoints: bonusOwner ? Number(bonusBalances[bonusOwner.id] || 0) : 0, totalSpent, ordersCount, avgCheck, lastOrder, userOrders };
+      return { ...u, customerKey, bonusPoints, totalSpent, ordersCount, avgCheck, lastOrder, userOrders };
     });
   }, [users, orders, bonusBalances]);
 
@@ -806,6 +832,8 @@ export default function AdminPage() {
         case "lastOrder":
         case "createdAt":
           return (Date.parse(first[sortField] ?? "") || 0) - (Date.parse(second[sortField] ?? "") || 0);
+        case "bonusPoints":
+          return (first.bonusPoints ?? 0) - (second.bonusPoints ?? 0);
         default:
           return first[sortField] - second[sortField];
       }
@@ -884,7 +912,7 @@ export default function AdminPage() {
         "Заказов": c.ordersCount, "Сумма (руб)": c.totalSpent,
         "Средний чек (руб)": c.avgCheck,
         "Последний заказ": c.lastOrder ? new Date(c.lastOrder).toLocaleDateString("ru-RU") : "",
-        "Бонусы": c.bonusPoints, "Реф. код": c.referralCode,
+        "Бонусы": c.bonusPoints ?? "", "Реф. код": c.referralCode,
       })),
       `покупатели_${new Date().toISOString().slice(0, 10)}.csv`
     );
@@ -1044,7 +1072,18 @@ export default function AdminPage() {
             <p className="text-xs text-[#aaa]">Панель управления</p>
           </div>
         </div>
-        <button onClick={() => { void fetch("/api/admin/login", { method: "DELETE" }); window.sessionStorage.removeItem(ADMIN_ORDERS_SESSION_CACHE_KEY); setAuthed(false); setPw(""); setAdminPassword(null); }} className="text-xs text-[#aaa] hover:text-[#E8845A]">Выйти</button>
+        <button onClick={() => {
+          void fetch("/api/admin/login", { method: "DELETE" });
+          window.sessionStorage.removeItem(ADMIN_ORDERS_SESSION_CACHE_KEY);
+          bonusStatsRequest.current?.abort();
+          bonusStatsRequest.current = null;
+          setBonusStats(null);
+          setBonusStatsError("");
+          setBonusStatsLoading(false);
+          setAuthed(false);
+          setPw("");
+          setAdminPassword(null);
+        }} className="text-xs text-[#aaa] hover:text-[#E8845A]">Выйти</button>
       </div>
 
       <div className={`${tab === "shipments" || tab === "inventory" || tab === "finance" ? "max-w-[1920px] px-3 sm:px-4 lg:px-5" : "max-w-7xl px-4 sm:px-6 lg:px-8"} mx-auto py-8`}>
@@ -1379,6 +1418,26 @@ export default function AdminPage() {
               </button>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-[#6b6b6b]">
+              <p role="status">
+                {bonusStatsError ? (
+                  <span className="text-red-700">{bonusStatsError}{bonusStats && " Показаны последние загруженные балансы."}</span>
+                ) : bonusStatsLoading || !bonusStats ? (
+                  "Загружаем бонусные балансы…"
+                ) : (
+                  <>Баллы на бонусных счетах <strong className="text-[#1a1a1a]">{bonusStats.currentBalance.toLocaleString("ru-RU")}</strong></>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadBonusStats()}
+                disabled={bonusStatsLoading}
+                className="inline-flex items-center gap-2 rounded-full border border-[#f0e8e0] bg-white px-4 py-2 text-sm font-semibold hover:border-[#E8845A] disabled:opacity-60"
+              >
+                <RefreshCw size={14} className={bonusStatsLoading ? "animate-spin" : ""} /> Обновить балансы
+              </button>
+            </div>
+
             <div className="bg-white rounded-3xl border border-[#f0e8e0] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -1435,7 +1494,7 @@ export default function AdminPage() {
                         <td className="px-5 py-3 text-center font-bold">{c.ordersCount}</td>
                         <td className="px-5 py-3 font-bold text-[#E8845A] whitespace-nowrap">{c.totalSpent.toLocaleString("ru-RU")} ₽</td>
                         <td className="px-5 py-3 whitespace-nowrap">{c.avgCheck.toLocaleString("ru-RU")} ₽</td>
-                        <td className="px-5 py-3 text-center font-bold text-[#E8845A]">{c.bonusPoints.toLocaleString("ru-RU")}</td>
+                        <td className="px-5 py-3 text-center font-bold text-[#E8845A]">{c.bonusPoints?.toLocaleString("ru-RU") ?? "—"}</td>
                         <td className="px-5 py-3 text-xs text-[#6b6b6b] whitespace-nowrap">
                           {c.lastOrder ? new Date(c.lastOrder).toLocaleDateString("ru-RU") : "—"}
                         </td>
@@ -2208,7 +2267,7 @@ export default function AdminPage() {
               </button>
             </div>
 
-            {bonusStatsError && <div className="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-600">Не удалось загрузить бонусы: {bonusStatsError}</div>}
+            {bonusStatsError && <div role="status" className="rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-600">{bonusStatsError}{bonusStats && " Показаны последние загруженные данные."}</div>}
             {!bonusStats && !bonusStatsError ? (
               <div className="rounded-3xl border border-[#f0e8e0] bg-white px-6 py-12 text-center text-sm text-[#aaa]">Сверяем начисления…</div>
             ) : bonusStats && (
@@ -3021,7 +3080,7 @@ export default function AdminPage() {
                 ))}
               </div>
               <p className="text-xs text-[#aaa]">
-                Регистрация: {new Date(selectedCustomer.createdAt).toLocaleDateString("ru-RU")} · Бонусы: {selectedCustomer.bonusPoints} · Реф. код: {selectedCustomer.referralCode}
+                Регистрация: {new Date(selectedCustomer.createdAt).toLocaleDateString("ru-RU")} · Бонусы: {selectedCustomer.bonusPoints ?? "—"} · Реф. код: {selectedCustomer.referralCode}
               </p>
               <div>
                 <p className="text-xs font-semibold text-[#aaa] uppercase tracking-wide mb-3">История заказов</p>
