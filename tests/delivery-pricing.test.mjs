@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getDeliveryRestriction } from "../src/lib/deliveryPricing.ts";
+import { getDeliveryRestriction, getOzonPvzDeliveryPrice, isNewYearDeliveryActive } from "../src/lib/deliveryPricing.ts";
+
+test("the New Year rate applies through December 31 in Moscow", () => {
+  const campaignStarts = Date.parse("2026-12-20T21:00:00Z");
+  const campaignEnds = Date.parse("2026-12-31T21:00:00Z");
+  assert.equal(getOzonPvzDeliveryPrice(campaignStarts - 1), 250);
+  assert.equal(getOzonPvzDeliveryPrice(campaignStarts), 100);
+  assert.equal(getOzonPvzDeliveryPrice(campaignEnds - 1), 100);
+  assert.equal(getOzonPvzDeliveryPrice(campaignEnds), 250);
+  assert.equal(isNewYearDeliveryActive(campaignEnds), false);
+});
 
 test("a street or a settlement with the same name in another region does not block delivery", () => {
   assert.equal(getDeliveryRestriction({

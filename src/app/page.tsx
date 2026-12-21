@@ -4,6 +4,7 @@ import Footer from "@/components/Footer";
 import { SHOW_FIRST_ORDER_PROMO } from "@/lib/campaignVisibility";
 import HeroSection from "@/components/HeroSection";
 import FeaturedProducts from "@/components/FeaturedProducts";
+import NewYearDeliveryBanner from "@/components/NewYearDeliveryBanner";
 import { ArrowRight, Shield, Truck, FileCheck, Star } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -16,6 +17,9 @@ export default function Home() {
     <>
       <Header />
       <main>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <NewYearDeliveryBanner className="my-4 sm:my-6" />
+        </div>
         <HeroSection />
 
         {/* ПРЕИМУЩЕСТВА */}

@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { useBonusBalance } from "@/lib/useBonusBalance";
 import { productImagePaths } from "@/lib/productImages";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
-import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
+import { getOzonPvzDeliveryPrice, isNewYearDeliveryActive } from "@/lib/deliveryPricing";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 
@@ -40,6 +40,7 @@ export default function CartPage() {
   const [promoError, setPromoError] = useState("");
   const [referralError, setReferralError] = useState("");
   const freeDeliveryThreshold = 3000;
+  const newYearDeliveryActive = isNewYearDeliveryActive();
   const isDeliveryPromo = promoCode === DELIVERY_PROMO.code;
   const promoFreeDelivery = isDeliveryPromo && isDeliveryPromoActive();
   const promoDiscountAmount = calculatePromoDiscountAmount(items, promoDiscount, promoProductIds);
@@ -330,9 +331,9 @@ export default function CartPage() {
                     </div>
                   )}
                   <div className="flex justify-between text-sm">
-                    <span className="text-[#6b6b6b]">Доставка</span>
+                    <span className="text-[#6b6b6b]">{newYearDeliveryActive ? "Доставка в ПВЗ Ozon" : "Доставка"}</span>
                     <span className="text-green-600 font-semibold">
-                      {amountToFreeDelivery === 0 ? "0 ₽" : `от ${getOzonPvzDeliveryPrice()} ₽`}
+                      {amountToFreeDelivery === 0 ? "0 ₽" : `${newYearDeliveryActive ? "" : "от "}${getOzonPvzDeliveryPrice()} ₽`}
                     </span>
                   </div>
                   <p className="text-xs text-[#aaa] bg-[#fdf8f5] rounded-xl p-3">

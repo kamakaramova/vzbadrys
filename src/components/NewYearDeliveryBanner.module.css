@@ -1,0 +1,117 @@
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background-color: #093629;
+  color: #fffaf0;
+}
+
+.art,
+.snow {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.art {
+  inset: 0 0 0 24%;
+  background-image:
+    linear-gradient(90deg, #093629 0%, transparent 52%),
+    url("/new-year-delivery-2026.webp");
+  background-size: cover;
+  background-position: right 53%;
+}
+
+.snow {
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 34px 22px, #fff8, transparent 2px),
+    radial-gradient(circle at 168px 104px, #fffc, transparent 2.5px),
+    radial-gradient(circle at 108px 213px, #fff8, transparent 1.5px),
+    radial-gradient(circle at 223px 69px, #fff9, transparent 2px);
+  background-size: 246px 246px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snow {
+    animation: snow 14s linear 3;
+  }
+}
+
+@keyframes snow {
+  to { background-position: 0 246px, 0 246px, 0 246px, 0 246px; }
+}
+
+.content {
+  width: min(60%, 42rem);
+  padding: clamp(2rem, 5vw, 3.75rem);
+}
+
+.dates {
+  color: #ffddd6;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.title {
+  margin: 0.55rem 0 0;
+  font-size: clamp(1.7rem, 3.5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.08;
+}
+
+.price {
+  display: block;
+  color: #ffb6a8;
+  font-size: clamp(3.35rem, 7vw, 5.85rem);
+  letter-spacing: -0.07em;
+  line-height: 1.08;
+}
+
+.details {
+  margin: 0.8rem 0 0;
+  max-width: 24rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 2.75rem;
+  margin-top: 1.2rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 2rem;
+  background: #c9273b;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.action:hover {
+  background: #a71a2c;
+}
+
+.action:focus-visible {
+  outline: 2px solid #fffaf0;
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .art {
+    inset: 0 0 auto;
+    height: 12.25rem;
+    background-image:
+      linear-gradient(0deg, #093629, transparent 52%),
+      url("/new-year-delivery-2026.webp");
+    background-position: right 57%;
+  }
+
+  .content {
+    width: 100%;
+    padding: 10.1rem 1.25rem 1.65rem;
+  }
+}

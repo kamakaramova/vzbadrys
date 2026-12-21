@@ -1,15 +1,18 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import NewYearDeliveryBanner from "@/components/NewYearDeliveryBanner";
+import { connection } from "next/server";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { PICKUP_POINTS, pickupPointAddress } from "@/lib/pickupPoints";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Доставка и оплата — взБАДрись",
-  description: "Доставка БАДов и семян по России, кроме Калининградской области. Удобная оплата и документы на каждый товар.",
+  description: "Доставка БАДов по России, кроме Калининградской области. Удобная оплата и документы на каждый товар.",
 };
 
-export default function DeliveryPage() {
+export default async function DeliveryPage() {
+  await connection();
   const ozonDeliveryPrice = getOzonPvzDeliveryPrice();
 
   return (
@@ -26,6 +29,7 @@ export default function DeliveryPage() {
         </section>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+          <NewYearDeliveryBanner className="mb-8" />
           <div className="grid md:grid-cols-2 gap-8">
 
             {/* Доставка */}

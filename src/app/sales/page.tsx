@@ -1,6 +1,7 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SaleProductGrids from "@/components/SaleProductGrids";
+import NewYearDeliveryBanner from "@/components/NewYearDeliveryBanner";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SHOW_FIRST_ORDER_PROMO } from "@/lib/campaignVisibility";
@@ -26,7 +27,7 @@ export default function SalesPage() {
         </section>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-
+          <NewYearDeliveryBanner className="mb-8" />
           {/* Промокод на первый заказ */}
           {SHOW_FIRST_ORDER_PROMO && <div className="mb-8">
             <div className="bg-[#1a1a1a] rounded-3xl p-8 md:p-12 relative overflow-hidden">

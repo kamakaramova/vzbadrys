@@ -4,6 +4,11 @@
  */
 export const OZON_PVZ_DELIVERY_PRICE = 250;
 export const DELIVERY_CONTACT_EMAIL = "vzbadris@yandex.ru";
+export const NEW_YEAR_DELIVERY = {
+  price: 100,
+  startsAt: "2026-12-21T00:00:00+03:00",
+  endsAt: "2027-01-01T00:00:00+03:00",
+} as const;
 
 type Destination = { country?: string; region?: string; city?: string };
 
@@ -48,6 +53,10 @@ export function getDeliveryRestrictionMessage(restriction: "kaliningrad" | "inte
   return `Нам очень жаль, но пока мы не можем оформить доставку ${destination} прямо на сайте. Если вы готовы рассмотреть доставку за дополнительную плату, напишите нам на ${DELIVERY_CONTACT_EMAIL}. Мы проверим возможность отправки, заранее сообщим стоимость и согласуем условия с вами.`;
 }
 
-export function getOzonPvzDeliveryPrice() {
-  return OZON_PVZ_DELIVERY_PRICE;
+export function isNewYearDeliveryActive(now = Date.now()) {
+  return now >= Date.parse(NEW_YEAR_DELIVERY.startsAt) && now < Date.parse(NEW_YEAR_DELIVERY.endsAt);
+}
+
+export function getOzonPvzDeliveryPrice(now = Date.now()) {
+  return isNewYearDeliveryActive(now) ? NEW_YEAR_DELIVERY.price : OZON_PVZ_DELIVERY_PRICE;
 }
