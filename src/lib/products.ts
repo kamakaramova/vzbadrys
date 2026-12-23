@@ -1,4 +1,5 @@
 import { collagen } from "./collagen";
+import { collagenBundles } from "./collagenBundles";
 
 export interface WeightVariant {
   label: string;   // "100 г", "200 г", "500 г", "1 кг"
@@ -57,7 +58,7 @@ export interface Product {
   preview?: boolean;
   stickPacks?: { sticks: number; price: number }[];
   // У набора остаток вычисляется по составляющим, а не ведётся отдельной партией.
-  bundleComponents?: { productId: string; quantity: number }[];
+  bundleComponents?: { productId: string; quantity: number; stickPack?: number }[];
   bundleEnabled?: boolean;
   weight: string;
   servings: number;
@@ -619,7 +620,7 @@ const legacyCatalogue: Product[] = [
 // «взБАДрись» больше не продаёт семена и не планирует возвращать их в
 // ассортимент. Старые описания пока остаются только как исторические данные,
 // но ни один публичный или административный каталог не должен их экспортировать.
-export const products: Product[] = [...legacyCatalogue.filter((product) => product.category === "bads"), collagen];
+export const products: Product[] = [...legacyCatalogue.filter((product) => product.category === "bads"), collagen, ...collagenBundles];
 
 export const getProductById = (id: string) =>
   products.find((p) => p.id === id);

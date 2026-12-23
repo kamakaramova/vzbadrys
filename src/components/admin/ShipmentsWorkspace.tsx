@@ -320,8 +320,9 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
     const body = kind === "assembly"
       ? Object.values(documentRows.flatMap((row) => row.items.map((item) => ({ ...item, orderId: row.id }))).reduce<Record<string, { name: string; quantity: number; orders: string[]; lots: string[] }>>((result, item) => {
           const key = item.productId || item.name;
-          const entry = result[key] || { name: item.name, quantity: 0, orders: [], lots: [] };
-          entry.quantity += item.quantity; entry.orders.push(item.orderId);
+          const entry = result[key] || { name: item.name.replace(/, \d+ стиков$/u, " · стики"), quantity: 0, orders: [], lots: [] };
+          entry.quantity += item.stockAmount || item.quantity;
+          if (!entry.orders.includes(item.orderId)) entry.orders.push(item.orderId);
           item.allocations.forEach((allocation) => { if (allocation.lotNumber) entry.lots.push(`${allocation.lotNumber} × ${allocation.quantity}`); });
           result[key] = entry; return result;
         }, {})).map((item, index) => `<tr><td>${index + 1}</td><td><b>${escape(item.name)}</b></td><td class="num">${item.quantity}</td><td>${escape([...new Set(item.lots)].join(", ") || "Партия не указана")}</td><td>${escape(item.orders.join(", "))}</td></tr>`).join("")

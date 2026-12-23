@@ -19,6 +19,23 @@ function dateParam(value: string | null, fallback: string) {
 
 function asDelivery(value: unknown): Json { return value && typeof value === "object" ? value as Json : {}; }
 
+function orderLineValues(lines: OrderLine[]) {
+  const byProduct = new Map<string, { value: number; units: number }>();
+  let total = 0;
+  for (const line of lines) {
+    const quantity = Number(line.quantity || line.stockAmount || 1);
+    const value = Number(line.unitPrice || 0) * quantity;
+    total += value;
+    if (!line.productId) continue;
+    const previous = byProduct.get(line.productId);
+    byProduct.set(line.productId, {
+      value: (previous?.value ?? 0) + value,
+      units: (previous?.units ?? 0) + Number(line.stockAmount || quantity),
+    });
+  }
+  return { total, byProduct };
+}
+
 // Историю не удаляем: исключённая строка остаётся видимой в журнале, но не
 // участвует второй раз в себестоимости. Это нужно для старой общей
 // «Спецификации», когда цена завода уже внесена отдельно по каждой баночке.
@@ -142,8 +159,11 @@ export async function GET(request: NextRequest) {
     const delivery = asDelivery(row.delivery);
     const warehouse = asDelivery(delivery.warehouse);
     const lines = (Array.isArray(row.items) ? row.items : []) as OrderLine[];
-    const allLinesCost = lines.reduce((sum, line) => sum + Number(line.unitPrice || 0) * Number(line.quantity || line.stockAmount || 1), 0);
-    const scopedLinesCost = selectedSupplyId ? (allocationsByOrder.get(row.id) || []).filter((allocation) => isInSupply(allocation, selectedSupplyId)).reduce((sum, allocation) => sum + Number(lines.find((line) => line.productId === batchById.get(allocation.batch_id || "")?.product_id)?.unitPrice || 0) * Number(allocation.quantity), 0) : allLinesCost;
+    const { total: allLinesCost, byProduct } = orderLineValues(lines);
+    const scopedLinesCost = selectedSupplyId ? (allocationsByOrder.get(row.id) || []).filter((allocation) => isInSupply(allocation, selectedSupplyId)).reduce((sum, allocation) => {
+      const line = byProduct.get(batchById.get(allocation.batch_id || "")?.product_id || "");
+      return sum + (line?.units ? line.value * Number(allocation.quantity) / line.units : 0);
+    }, 0) : allLinesCost;
     const share = selectedSupplyId ? (allLinesCost > 0 ? Math.min(1, scopedLinesCost / allLinesCost) : 1) : 1;
     const total = Math.round(Number(row.amount_kopecks || 0) * share);
     const actual = Math.round(Number(warehouse.actualDeliveryCost || 0) * 100 * share);
@@ -172,7 +192,7 @@ export async function GET(request: NextRequest) {
   for (const order of (allPaidOrdersResult.data ?? []) as PaidOrder[]) {
     if (asDelivery(order.delivery).orderStatus === "cancelled") continue;
     const lines = (Array.isArray(order.items) ? order.items : []) as OrderLine[];
-    const totalLines = lines.reduce((sum, line) => sum + Number(line.unitPrice || 0) * Number(line.quantity || line.stockAmount || 1), 0);
+    const { total: totalLines, byProduct } = orderLineValues(lines);
     // История продаж должна опираться на цену и скидку из самого заказа,
     // поэтому будущая смена цены карточки не перепишет прошлую выручку.
     const productRevenueInOrder = Math.max(0, Number(order.amount_kopecks || 0) - Math.round(Number(asDelivery(order.delivery).price || 0) * 100));
@@ -181,7 +201,8 @@ export async function GET(request: NextRequest) {
       const batch = allocation.batch_id ? batchById.get(allocation.batch_id) : null;
       if (!batch?.supply_id) continue;
       const current = grouped.get(batch.supply_id) || { value: 0, units: 0 };
-      const unitPrice = Number(lines.find((line) => line.productId === batch.product_id)?.unitPrice || productInfoById.get(batch.product_id)?.price || 0);
+      const line = byProduct.get(batch.product_id);
+      const unitPrice = line?.units ? line.value / line.units : productInfoById.get(batch.product_id)?.price || 0;
       current.value += unitPrice * Number(allocation.quantity);
       current.units += Number(allocation.quantity);
       grouped.set(batch.supply_id, current);

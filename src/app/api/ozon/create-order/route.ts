@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import type { Product } from "@/lib/products";
 import { productIdFromCartId, stickPackCartId } from "@/lib/cartProductId";
-import { buildBundleOrderLines, HEALTH_BUNDLE_COMPONENT_IDS, HEALTH_BUNDLE_ID } from "@/lib/bundle";
+import { buildBundleOrderLines, getBundleComponents, resolveBundleComponents } from "@/lib/bundle";
 import {
   CURRENCY_CODE,
   createOrderSignature,
@@ -166,10 +166,7 @@ export async function POST(request: NextRequest) {
     return badRequest("Корзина пуста или содержит слишком много позиций");
   }
 
-  const productIds = [...new Set(requestedItems.flatMap((item) => {
-    const id = productIdFromCartId(item.id);
-    return id === HEALTH_BUNDLE_ID ? [id, ...HEALTH_BUNDLE_COMPONENT_IDS] : [id];
-  }))];
+  const productIds = [...new Set(requestedItems.map((item) => productIdFromCartId(item.id)))];
   const { data: productRows, error: productError } = await db
     .from("products")
     .select("id, data")
@@ -179,6 +176,14 @@ export async function POST(request: NextRequest) {
   const productMap = new Map(
     (productRows ?? []).map((row) => [row.id as string, row.data as Product])
   );
+  const missingComponents = [...new Set([...productMap.values()]
+    .flatMap(getBundleComponents).map((component) => component.productId))]
+    .filter((id) => !productMap.has(id));
+  if (missingComponents.length) {
+    const { data: componentRows, error } = await db.from("products").select("id, data").in("id", missingComponents);
+    if (error) return NextResponse.json({ error: "Не удалось проверить состав наборов" }, { status: 500 });
+    for (const row of componentRows ?? []) productMap.set(String(row.id), row.data as Product);
+  }
   const orderLines: {
     cartId: string;
     productId: string;
@@ -206,19 +211,17 @@ export async function POST(request: NextRequest) {
       if (!product) return badRequest("Один из товаров закончился. Обновите корзину");
       if (product.category !== "bads") return badRequest("Один из товаров больше недоступен. Удалите его из корзины");
       if (product.preview) return badRequest("Продажи этого товара ещё не открылись");
-      if (productId === HEALTH_BUNDLE_ID) {
-        if (product.bundleEnabled !== true || item.id !== HEALTH_BUNDLE_ID) {
+      if (getBundleComponents(product).length) {
+        if (product.bundleEnabled !== true || item.id !== productId) {
           return badRequest("Набор временно недоступен. Обновите корзину");
         }
-        const parts = HEALTH_BUNDLE_COMPONENT_IDS.map((id) => productMap.get(id));
-        if (parts.some((part) => !part?.inStock)) {
-          return badRequest("Одна из баночек набора закончилась. Обновите корзину");
+        const parts = resolveBundleComponents(product, productMap);
+        if (!parts || parts.some(({ product: part }) => part.preview || !part.inStock || !Number.isSafeInteger(part.stockQty))) {
+          return badRequest("Одного из товаров в наборе нет в наличии. Обновите корзину");
         }
-        orderLines.push(...buildBundleOrderLines(product, parts as Product[], item.quantity,
-          (part) => getFiscalProductName(part.id, part.name)));
-        HEALTH_BUNDLE_COMPONENT_IDS.forEach((partId) => {
-          requireStock(partId, item.quantity);
-        });
+        orderLines.push(...buildBundleOrderLines(product, parts, item.quantity,
+          (part, name) => getFiscalProductName(part.id, name)));
+        for (const part of parts) requireStock(part.product.id, part.quantity * part.stockPerUnit * item.quantity);
         continue;
       }
       if (!product.inStock || (product.stickPacks?.length && typeof product.stockQty !== "number")) {
@@ -241,10 +244,7 @@ export async function POST(request: NextRequest) {
     }
     for (const [productId, required] of stockRequiredByProduct) {
       const product = productMap.get(productId);
-      if (!product?.inStock || (typeof product.stockQty === "number" && product.stockQty < required)
-        || (requestedItems.some((item) => item.id === HEALTH_BUNDLE_ID)
-          && HEALTH_BUNDLE_COMPONENT_IDS.includes(productId as typeof HEALTH_BUNDLE_COMPONENT_IDS[number])
-          && typeof product.stockQty !== "number")) {
+      if (!product?.inStock || (typeof product.stockQty === "number" && product.stockQty < required)) {
         return badRequest(`Недостаточно товара «${product?.name ?? productId}» в наличии`);
       }
     }
@@ -252,7 +252,8 @@ export async function POST(request: NextRequest) {
     return badRequest(error instanceof Error ? error.message : "Не удалось проверить фасовку товара");
   }
 
-  const subtotal = orderLines.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const subtotalKopecks = orderLines.reduce((sum, item) => sum + Math.round(item.unitPrice * 100) * item.quantity, 0);
+  const subtotal = subtotalKopecks / 100;
   const requestedPromoCode = normalizeCode(body.promoCode);
   const isDeliveryPromo = requestedPromoCode === DELIVERY_PROMO.code;
   const promoCode = isDeliveryPromo && deliveryMethod !== "ozon_pvz" ? "" : requestedPromoCode;
@@ -324,7 +325,7 @@ export async function POST(request: NextRequest) {
         ? getOzonPvzDeliveryPrice()
         : DELIVERY_PRICES[deliveryMethod]) * 100;
   const deliveryPrice = deliveryPriceKopecks / 100;
-  const productsTotalKopecks = (subtotal - discount) * 100;
+  const productsTotalKopecks = subtotalKopecks - discount * 100;
   const totalKopecks = productsTotalKopecks + deliveryPriceKopecks;
 
   const extId = `VZB-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8)}`.toUpperCase();
@@ -357,7 +358,7 @@ export async function POST(request: NextRequest) {
       extId: `${line.cartId}-${index + 1}`,
       name: line.fiscalName,
       needMark: line.needMark,
-      grossKopecks: line.unitPrice * 100,
+      grossKopecks: Math.round(line.unitPrice * 100),
     }))
   );
   const discountedUnits = distributeProductTotal(units, productsTotalKopecks);

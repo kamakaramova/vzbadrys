@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ShoppingCart, Heart, Check } from "lucide-react";
 import { Product } from "@/lib/products";
+import { comparesBundlePrices } from "@/lib/bundle";
 import { productImagePaths } from "@/lib/productImages";
 import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { useCartStore } from "@/store/cartStore";
@@ -12,6 +13,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const [imgError, setImgError] = useState(false);
   const mainImage = productImagePaths(product.id, 1)[0];
   const raisedBadge = product.id === "collagen-cherry" && product.badge === "Новинка";
+  const bundleOffer = comparesBundlePrices(product);
   const addItem = useCartStore((s) => s.addItem);
   const toggleFavorite = useAuthStore((s) => s.toggleFavorite);
   const isFavorite = useAuthStore((s) => s.isFavorite(product.id));
@@ -47,18 +49,19 @@ export default function ProductCard({ product }: { product: Product }) {
               </div>
             </div>
           )}
-          {product.badge && (
+          {product.badge && (!bundleOffer || discount) && (
             <div className={`absolute px-3 py-1 rounded-full text-xs font-semibold
-              ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : "top-3 left-3"}
+              ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : bundleOffer ? "top-3 right-3" : "top-3 left-3"}
               ${product.badge === "Хит" ? "bg-[#E8845A] text-white" : ""}
               ${product.badge === "Новинка" ? "bg-[#4CAF50] text-white" : ""}
               ${product.badge === "Скидка" ? "bg-[#FF6B6B] text-white" : ""}
               ${product.badge === "Осталось мало" ? "bg-[#F4B740] text-[#332304]" : ""}
+              ${product.badge === "Выгодно" ? "border border-white/60 bg-[#ffce50] text-[#492308] shadow-sm" : ""}
             `}>
               {product.badge}
             </div>
           )}
-          {discount && (
+          {discount && !bundleOffer && (
             <div className="absolute right-3 top-3 rounded-full bg-[#FF6B6B] px-2.5 py-1 text-xs font-bold text-white">
               -{discount}%
             </div>
@@ -81,6 +84,12 @@ export default function ProductCard({ product }: { product: Product }) {
         <p className="text-xs text-[#aaa] mb-1">{product.weight}</p>
         {showsSupplementDisclaimer(product.id, product.category) && (
           <p className="mb-3 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
+        )}
+        {bundleOffer && Boolean(discount) && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff0c1] px-3 py-2 text-[#593017]">
+            <span className="text-xs font-bold">Набором дешевле</span>
+            <span className="rounded-full bg-[#a82a24] px-2.5 py-0.5 text-sm font-bold text-white">−{discount}%</span>
+          </div>
         )}
         <div className="mt-auto">
           <span className="font-bold text-lg text-[#1a1a1a]">{product.stickPacks?.length ? "от " : ""}{product.price.toLocaleString("ru-RU")} ₽</span>

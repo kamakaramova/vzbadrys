@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { deliveryMethodLabel } from "@/lib/orderLabels";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { isAdminAuthorized } from "@/lib/adminAuth";
-import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
 
 type WarehouseData = {
   actualDeliveryCost?: number | null;
@@ -31,20 +30,30 @@ function mapShipment(row: Record<string, unknown>, allocations: BatchAllocation[
   const customer = (row.customer ?? {}) as Record<string, string>;
   const delivery = (row.delivery ?? {}) as Record<string, unknown>;
   const warehouse = (delivery.warehouse ?? {}) as WarehouseData;
+  const remainingAllocations = allocations.map((allocation) => ({ ...allocation }));
   const items = ((row.items ?? []) as Record<string, unknown>[])
-    .filter((item) => item.productId !== HEALTH_BUNDLE_ID || item.bundleDisplayOnly !== true)
-    .map((item) => ({
-    id: String(item.cartId ?? item.productId ?? ""),
-    productId: String(item.productId ?? ""),
-    name: String(item.name ?? "Товар"),
-    quantity: Number(item.quantity ?? 1),
-    stockAmount: Number(item.stockAmount ?? 0),
-    allocations: allocations.filter((allocation) => allocation.product_id === String(item.productId ?? "")).map((allocation) => ({
-      batchId: allocation.batch_id,
-      lotNumber: allocation.batch_id ? lotByBatch.get(allocation.batch_id) || "Партия" : null,
-      quantity: Number(allocation.quantity),
-    })),
-  }));
+    .filter((item) => item.bundleDisplayOnly !== true)
+    .map((item) => {
+      const quantity = Number(item.quantity ?? 1);
+      const stockAmount = Number(item.stockAmount ?? 0);
+      const productId = String(item.productId ?? "");
+      let required = stockAmount || quantity;
+      const itemAllocations = remainingAllocations.flatMap((allocation) => {
+        if (allocation.product_id !== productId || allocation.quantity <= 0 || required <= 0) return [];
+        const allocated = Math.min(Number(allocation.quantity), required);
+        allocation.quantity -= allocated;
+        required -= allocated;
+        return [{
+          batchId: allocation.batch_id,
+          lotNumber: allocation.batch_id ? lotByBatch.get(allocation.batch_id) || "Партия" : null,
+          quantity: allocated,
+        }];
+      });
+      return {
+        id: String(item.cartId ?? productId), productId, name: String(item.name ?? "Товар"),
+        quantity, stockAmount, allocations: itemAllocations,
+      };
+    });
   return {
     id: String(row.id),
     createdAt: String(row.created_at ?? ""),

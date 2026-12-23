@@ -8,6 +8,7 @@ import {
   Edit2, ImageIcon, Mail, Send, UserPlus, RefreshCw, Link2, MessageCircle, CircleDollarSign,
 } from "lucide-react";
 import { useProductStore } from "@/store/productStore";
+import { comparesBundlePrices } from "@/lib/bundle";
 import { Product, WeightVariant } from "@/lib/products";
 import type { CellObject, SheetData } from "write-excel-file/browser";
 import SalesDynamicsChart from "@/components/admin/SalesDynamicsChart";
@@ -2522,6 +2523,19 @@ export default function AdminPage() {
                     </label>
                   ))}
                 </fieldset>
+              ) : comparesBundlePrices(editingProduct) ? (
+                <label className="block text-sm text-[#6b6b6b]">
+                  Цена набора, ₽
+                  <input
+                    type="number"
+                    min={0.01}
+                    step={0.01}
+                    value={editingProduct.price}
+                    onChange={(event) => setEditingProduct({ ...editingProduct, price: Number(event.target.value) })}
+                    className="mt-1 w-full rounded-2xl border border-[#f0e8e0] px-4 py-2"
+                  />
+                  <span className="mt-1 block text-xs text-[#8f8782]">Выгода считается от текущей цены товаров по отдельности.</span>
+                </label>
               ) : editingProduct.category === "bads" && (() => {
                 const regular = editingProduct.oldPrice ?? editingProduct.price;
                 const discount = editingProduct.discountPercent ?? 0;
@@ -2587,6 +2601,7 @@ export default function AdminPage() {
                     <option value="Новинка">Новинка</option>
                     <option value="Скидка">Скидка</option>
                     <option value="Осталось мало">Осталось мало</option>
+                    <option value="Выгодно">Выгодно</option>
                   </select>
                 </div>
                 <div>

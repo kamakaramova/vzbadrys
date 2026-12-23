@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
+import { comparesBundlePrices, HEALTH_BUNDLE_ID } from "@/lib/bundle";
 import { Product } from "@/lib/products";
 import { stickPackCartId } from "@/lib/cartProductId";
 import { productImagePaths, productMainImage } from "@/lib/productImages";
@@ -30,7 +30,8 @@ export default function ProductClient({
   // У БАДов список файлов известен заранее, поэтому показываем его сразу и строго
   // в порядке 1, 2, 3… Не ждём событий загрузки: браузер может закешировать первое
   // фото до того, как React успеет подписаться на onLoad.
-  const imageCandidates = product.stickPacks ? product.images : productImagePaths(product.id, 8);
+  const bundleOffer = comparesBundlePrices(product);
+  const imageCandidates = product.stickPacks || bundleOffer ? product.images : productImagePaths(product.id, 8);
   const hasFixedGallery = product.category === "bads";
   // Отмечаем, какие фото реально загрузились, и показываем их СТРОГО по порядку 1,2,3…
   const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
@@ -64,8 +65,10 @@ export default function ProductClient({
 
   const activePrice = stickPack?.price ?? selectedVariant?.price ?? product.price;
   const activeOldPrice = stickPack ? undefined : selectedVariant ? selectedVariant.oldPrice : product.oldPrice;
+  const bundleSavings = bundleOffer && activeOldPrice ? Math.round((1 - activePrice / activeOldPrice) * 100) : 0;
   const canPurchase = product.inStock && !product.preview &&
-    (!stickPack || (product.stockQty ?? 0) >= stickPack.sticks * qty);
+    (!stickPack || (product.stockQty ?? 0) >= stickPack.sticks * qty) &&
+    (!bundleOffer || (product.stockQty ?? 0) >= qty);
   const productInformation = product.productInformation;
   const qualityPoints = productInformation ? [productInformation.shelfLife] : product.qualityPoints;
   // Счётчик вкладки и список ниже используют один и тот же набор файлов.
@@ -199,13 +202,14 @@ export default function ProductClient({
                     </button>
                   </>
                 )}
-                {product.badge && (
+                {product.badge && (!bundleOffer || bundleSavings > 0) && (
                   <div className={`absolute px-3 py-1.5 rounded-full text-xs font-bold
-                    ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : "top-3 left-3"}
+                    ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : bundleOffer ? "top-3 right-3" : "top-3 left-3"}
                     ${product.badge === "Хит" ? "bg-[#E8845A] text-white" : ""}
                     ${product.badge === "Новинка" ? "bg-[#4CAF50] text-white" : ""}
                     ${product.badge === "Скидка" ? "bg-[#FF6B6B] text-white" : ""}
                     ${product.badge === "Осталось мало" ? "bg-[#F4B740] text-[#332304]" : ""}
+                    ${product.badge === "Выгодно" ? "border border-white/60 bg-[#ffce50] text-[#492308] shadow-sm" : ""}
                   `}>
                     {product.badge}
                   </div>
@@ -225,7 +229,7 @@ export default function ProductClient({
                     <li key={component.productId}>
                       <Link className="underline decoration-[#E8845A] underline-offset-2 hover:text-[#E8845A]" href={`/product/${component.productId}`}>
                         {product.compositionDetails[index]?.title ?? component.productId}
-                      </Link>{" "}· {component.quantity} шт.
+                      </Link>{!component.stickPack && ` · ${component.quantity} шт.`}
                     </li>
                   ))}
                 </ul>
@@ -335,14 +339,23 @@ export default function ProductClient({
                     {(stickPack.price / stickPack.sticks).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₽ за стик
                   </span>
                 )}
-                {activeOldPrice && <span className="text-lg text-[#aaa] line-through">{activeOldPrice.toLocaleString("ru-RU")} ₽</span>}
-                {activeOldPrice && (
+                {activeOldPrice && !bundleOffer && <span className="text-lg text-[#aaa] line-through">{activeOldPrice.toLocaleString("ru-RU")} ₽</span>}
+                {activeOldPrice && !bundleOffer && (
                   <span className="rounded-full bg-[#FF6B6B] px-2.5 py-1 text-sm font-bold text-white">
                     −{Math.round(((activeOldPrice - activePrice) / activeOldPrice) * 100)}%
                     {product.id === HEALTH_BUNDLE_ID && " уже в цене набора"}
                   </span>
                 )}
               </div>
+              {bundleSavings > 0 && activeOldPrice && (
+                <div className="mt-3 flex max-w-md flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f1cd64] bg-[#fff0c1] px-4 py-3 text-[#593017]">
+                  <div>
+                    <p className="font-bold">Набором дешевле</p>
+                    <p className="text-sm">По отдельности {activeOldPrice.toLocaleString("ru-RU")} ₽</p>
+                  </div>
+                  <p className="inline-flex rounded-full bg-[#a82a24] px-3.5 py-1 text-xl font-bold text-white" aria-label={`На ${bundleSavings}% дешевле`}>−{bundleSavings}%</p>
+                </div>
+              )}
             </div>
             {showDisclaimer && (
               <p className="-mt-2 mb-5 text-xs font-medium leading-relaxed text-[#756c67]">БАД. Не является лекарственным средством.</p>

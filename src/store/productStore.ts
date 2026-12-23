@@ -182,7 +182,11 @@ export const useProductStore = create<ProductStore>((set, get) => ({
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) return { ok: false, error: payload.error || "Не удалось изменить наличие" };
-      set((state) => ({ products: state.products.map((product) => product.id === id ? { ...product, inStock: Boolean(payload.inStock) } : product) }));
+      set((state) => ({ products: state.products.map((product) => product.id === id ? {
+        ...product,
+        inStock: Boolean(payload.inStock),
+        ...(typeof payload.bundleEnabled === "boolean" ? { bundleEnabled: payload.bundleEnabled } : {}),
+      } : product) }));
       return { ok: true };
     } catch {
       return { ok: false, error: "Не удалось связаться с базой. Повторите попытку." };

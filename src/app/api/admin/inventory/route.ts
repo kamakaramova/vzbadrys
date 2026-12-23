@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { isAdminAuthorized } from "@/lib/adminAuth";
 import { getServerSupabase } from "@/lib/supabaseServer";
-import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
+import { getBundleComponents } from "@/lib/bundle";
 
 function inventoryError(message: string) {
   const lower = message.toLowerCase();
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
   // В «Складе» учитываем физические баночки, а не виртуальный комплект.
   const products = (productsResult.data ?? []).filter((row) => {
     const product = (row.data ?? {}) as Record<string, unknown>;
-    return row.id !== HEALTH_BUNDLE_ID && product.category === "bads";
+    return product.category === "bads" && !getBundleComponents({ ...product, id: String(row.id) }).length;
   }).map((row) => {
     const product = (row.data ?? {}) as Record<string, unknown>;
     return {
@@ -106,9 +106,6 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "bad_json" }, { status: 400 }); }
 
   if (body.action === "receive") {
-    if (body.productId === HEALTH_BUNDLE_ID) {
-      return NextResponse.json({ error: "Набор не имеет собственной партии: принимайте каждую баночку отдельно" }, { status: 400 });
-    }
     const quantity = Number(body.quantity);
     if (!body.productId || !body.lotNumber?.trim() || !Number.isInteger(quantity) || quantity <= 0 || quantity > 10_000_000) {
       return NextResponse.json({ error: "Проверьте товар, номер партии и количество" }, { status: 400 });
@@ -124,6 +121,9 @@ export async function POST(request: NextRequest) {
     const product = (productRow?.data ?? {}) as Record<string, unknown>;
     if (productError || !productRow) return NextResponse.json({ error: "Товар не найден" }, { status: 404 });
     if (product.category !== "bads") return NextResponse.json({ error: "На склад можно принимать только БАДы" }, { status: 400 });
+    if (getBundleComponents({ ...product, id: body.productId }).length) {
+      return NextResponse.json({ error: "Набор не имеет собственной партии. Принимайте его товары отдельно." }, { status: 400 });
+    }
     const { data, error } = await db.rpc("inventory_receive_batch_v3", {
       p_product_id: body.productId,
       p_lot_number: body.lotNumber.trim().slice(0, 120),

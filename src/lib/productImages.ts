@@ -8,6 +8,8 @@ const PRODUCT_GALLERIES: Record<string, { extension: "jpg" | "png" | "webp"; cou
   "magniy-citrat-b6": { extension: "jpg", count: 7 },
   "selen-tsink": { extension: "png", count: 6 },
   "collagen-cherry": { extension: "webp", count: 8, digits: 2 },
+  "nabor-helat-tsink-selen-kollagen": { extension: "webp", count: 1, digits: 2 },
+  "nabor-citrat-tsink-selen-kollagen": { extension: "webp", count: 1, digits: 2 },
 };
 
 export function productImagePaths(id: string, max = 8): string[] {

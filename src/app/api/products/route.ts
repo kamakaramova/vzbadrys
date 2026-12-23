@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { isAdminAuthorized } from "@/lib/adminAuth";
-import { HEALTH_BUNDLE_ID, withBundleAvailability } from "@/lib/bundle";
+import { getBundleComponents, withBundleAvailability } from "@/lib/bundle";
 import type { Product } from "@/lib/products";
 
 // Последняя успешная версия каталога остаётся в памяти процесса. Это даёт витрине
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
       ...(packs ? { price: packs[0].price } : {}),
       ...(typeof currentProduct.stockQty === "number" ? { stockQty: currentProduct.stockQty } : {}),
       ...(typeof currentProduct.inStock === "boolean" ? { inStock: currentProduct.inStock } : {}),
-      ...(p.id === HEALTH_BUNDLE_ID && typeof currentProduct.bundleEnabled === "boolean"
+      ...(getBundleComponents(p).length && typeof currentProduct.bundleEnabled === "boolean"
         ? { bundleEnabled: currentProduct.bundleEnabled }
         : {}),
     };
@@ -81,10 +81,11 @@ export async function POST(req: NextRequest) {
     if (readError || !current) return NextResponse.json({ error: "Товар не найден" }, { status: 404 });
     const product = current.data as Record<string, unknown>;
     if (product.preview) return NextResponse.json({ error: "Продажи для этой карточки ещё не открыты" }, { status: 409 });
-    const isBundle = body.id === HEALTH_BUNDLE_ID;
+    const components = getBundleComponents({ ...product, id: body.id });
+    const isBundle = components.length > 0;
     const nextValue = isBundle ? !(product.bundleEnabled !== false) : !Boolean(product.inStock);
     const { data: partRows, error: partsError } = isBundle
-      ? await db.from("products").select("data").in("id", ["magniy-citrat-b6", "magniy-bisglitinat", "selen-tsink"])
+      ? await db.from("products").select("data").in("id", components.map((part) => part.productId))
       : { data: null, error: null };
     if (partsError) return NextResponse.json({ error: partsError.message }, { status: 500 });
     const { error } = await db.from("products").update({
@@ -93,10 +94,10 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     if (!isBundle) return NextResponse.json({ ok: true, inStock: nextValue });
     const bundle = withBundleAvailability([
-      { ...product, id: HEALTH_BUNDLE_ID, bundleEnabled: nextValue } as Product,
+      { ...product, id: body.id, bundleEnabled: nextValue } as Product,
       ...(partRows ?? []).map((row) => row.data as Product),
-    ]).find((item) => item.id === HEALTH_BUNDLE_ID);
-    return NextResponse.json({ ok: true, inStock: Boolean(bundle?.inStock) });
+    ]).find((item) => item.id === body.id);
+    return NextResponse.json({ ok: true, inStock: Boolean(bundle?.inStock), bundleEnabled: nextValue });
   }
 
   if (body.op === "delete" && body.id) {
