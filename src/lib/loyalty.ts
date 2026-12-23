@@ -95,6 +95,4 @@ export async function getBonusBalance(db: SupabaseClient, userId: string, basePo
   return Math.max(0, Number(basePoints || 0) + (data || []).reduce((sum, row) => sum + Number(row.amount || 0), 0));
 }
 
-export function productIdFromCartId(cartId: string) {
-  return cartId.match(/^(.+)-(\d+)g$/)?.[1] ?? cartId;
-}
+export { productIdFromCartId } from "./cartProductId";

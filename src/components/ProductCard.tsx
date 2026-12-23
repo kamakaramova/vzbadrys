@@ -80,20 +80,24 @@ export default function ProductCard({ product }: { product: Product }) {
           <p className="mb-3 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
         )}
         <div className="mt-auto">
-          <span className="font-bold text-lg text-[#1a1a1a]">{product.price.toLocaleString("ru-RU")} ₽</span>
+          <span className="font-bold text-lg text-[#1a1a1a]">{product.stickPacks?.length ? "от " : ""}{product.price.toLocaleString("ru-RU")} ₽</span>
           {product.oldPrice && (
             <span className="ml-2 text-xs text-[#aaa] line-through">{product.oldPrice.toLocaleString("ru-RU")} ₽</span>
           )}
         </div>
         <div className="mt-3 flex justify-end">
-          <button
+          {product.stickPacks?.length ? (
+            <a href={`/product/${product.id}`} className="rounded-full bg-[#E8845A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d4703f]">
+              Выбрать набор
+            </a>
+          ) : <button
             onClick={handleAdd}
             className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all ${
               added ? "bg-green-500 text-white" : "bg-[#E8845A] text-white hover:bg-[#d4703f]"
             }`}
           >
             {added ? <><Check size={14} /> Добавлено</> : <><ShoppingCart size={14} /> В корзину</>}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

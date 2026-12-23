@@ -6,6 +6,7 @@ import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { products } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
+import { productIdFromCartId } from "@/lib/cartProductId";
 import {
   SHOW_FIRST_ORDER_HEADER_ANNOUNCEMENT,
   SHOW_OZON_HEADER_ANNOUNCEMENT,
@@ -126,7 +127,7 @@ export default function Header() {
                       <>
                         <div className="max-h-72 overflow-y-auto">
                           {items.map((item) => {
-                            const productId = item.id.replace(/-(\d+)g$/, "");
+                            const productId = productIdFromCartId(item.id);
                             const image = productImagePaths(productId, 1)[0] || products.find((product) => product.id === productId)?.images[0] || item.image;
                             return (
                             <div key={item.id} className="flex items-center gap-3 px-5 py-3 border-b border-[#f0e8e0] last:border-0">

@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useBonusBalance } from "@/lib/useBonusBalance";
 import { productImagePaths } from "@/lib/productImages";
+import { productIdFromCartId } from "@/lib/cartProductId";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
@@ -153,9 +154,9 @@ export default function CartPage() {
               {items.map((item) => (
                 <div key={item.id} className="bg-white rounded-3xl border border-[#f0e8e0] p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-5">
                   {/* Изображение */}
-                  <Link href={`/product/${item.id.replace(/-(\d+)g$/, "")}`} className="relative w-16 h-16 sm:w-20 sm:h-20 bg-[#fdf8f5] rounded-2xl flex items-center justify-center text-4xl flex-shrink-0 overflow-hidden hover:scale-105 transition-transform">
+                  <Link href={`/product/${productIdFromCartId(item.id)}`} className="relative w-16 h-16 sm:w-20 sm:h-20 bg-[#fdf8f5] rounded-2xl flex items-center justify-center text-4xl flex-shrink-0 overflow-hidden hover:scale-105 transition-transform">
                     <span aria-hidden="true">{item.category === "seeds" ? "🌱" : "💊"}</span>
-                    <img src={productImagePaths(item.id.replace(/-(\d+)g$/, ""), 1)[0] || item.image} alt={item.name} className="absolute inset-0 h-full w-full object-cover" onError={(event) => { event.currentTarget.remove(); }} />
+                    <img src={productImagePaths(productIdFromCartId(item.id), 1)[0] || item.image} alt={item.name} className="absolute inset-0 h-full w-full object-cover" onError={(event) => { event.currentTarget.remove(); }} />
                   </Link>
 
                   {/* Инфо */}

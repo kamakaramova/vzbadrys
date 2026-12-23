@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
 import { Product } from "@/lib/products";
+import { stickPackCartId } from "@/lib/cartProductId";
 import { productImagePaths, productMainImage } from "@/lib/productImages";
 import { ShoppingCart, Heart, FileText, ChevronLeft, ChevronRight, Check, Shield, AlertCircle, Copy, Share2, ExternalLink } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
@@ -27,7 +28,7 @@ export default function ProductClient({
   // У БАДов список файлов известен заранее, поэтому показываем его сразу и строго
   // в порядке 1, 2, 3… Не ждём событий загрузки: браузер может закешировать первое
   // фото до того, как React успеет подписаться на onLoad.
-  const imageCandidates = productImagePaths(product.id, 8);
+  const imageCandidates = product.stickPacks ? product.images : productImagePaths(product.id, 8);
   const hasFixedGallery = product.category === "bads";
   // Отмечаем, какие фото реально загрузились, и показываем их СТРОГО по порядку 1,2,3…
   const [loadedMap, setLoadedMap] = useState<Record<string, boolean>>({});
@@ -43,6 +44,11 @@ export default function ProductClient({
   const toggleFavorite = useAuthStore((s) => s.toggleFavorite);
   const isFavorite = useAuthStore((s) => s.isFavorite(product.id));
   const user = useAuthStore((s) => s.user);
+  const stickPacks = product.stickPacks ?? [];
+  const [selectedSticks, setSelectedSticks] = useState(stickPacks[0]?.sticks);
+  const stickPack = stickPacks.find((option) => option.sticks === selectedSticks) ?? stickPacks[0];
+  const smallestPack = stickPacks[0];
+  const isSupplement = product.category === "bads" && !product.preview;
 
   // Для семян — выбор граммовки
   const isSeed = product.category === "seeds" && (product.weightVariants?.length ?? 0) > 0;
@@ -52,8 +58,10 @@ export default function ProductClient({
   const [variantIdx, setVariantIdx] = useState(defaultVariantIdx);
   const selectedVariant = isSeed ? product.weightVariants![variantIdx] : null;
 
-  const activePrice = selectedVariant ? selectedVariant.price : product.price;
-  const activeOldPrice = selectedVariant ? selectedVariant.oldPrice : product.oldPrice;
+  const activePrice = stickPack?.price ?? selectedVariant?.price ?? product.price;
+  const activeOldPrice = stickPack ? undefined : selectedVariant ? selectedVariant.oldPrice : product.oldPrice;
+  const canPurchase = product.inStock && !product.preview &&
+    (!stickPack || (product.stockQty ?? 0) >= stickPack.sticks * qty);
   // Счётчик вкладки и список ниже используют один и тот же набор файлов.
   const documents = product.documents.filter((document) => document.name.trim() && document.url.trim());
   const documentDescription = (name: string) => {
@@ -63,15 +71,18 @@ export default function ProductClient({
   };
 
   const handleAddToCart = () => {
-    if (!product.inStock) return;
+    if (!canPurchase) return;
+    const unit = stickPack ? `${stickPack.sticks} стиков` : selectedVariant?.label;
+    const cartId = stickPack ? stickPackCartId(product.id, stickPack.sticks)
+      : selectedVariant ? `${product.id}-${selectedVariant.grams}g` : product.id;
     for (let i = 0; i < qty; i++) {
       addItem({
-        id: selectedVariant ? `${product.id}-${selectedVariant.grams}g` : product.id,
-        name: selectedVariant ? `${product.name} ${selectedVariant.label}` : product.name,
+        id: cartId,
+        name: unit ? `${product.name}, ${unit}` : product.name,
         price: activePrice,
-        image: loadedImages[0] || productImagePaths(product.id, 1)[0],
+        image: loadedImages[0] ?? (stickPack ? undefined : productImagePaths(product.id, 1)[0]),
         category: product.category,
-        unit: selectedVariant ? selectedVariant.label : product.weight,
+        unit: unit ?? product.weight,
       });
     }
     setAdded(true);
@@ -101,8 +112,8 @@ export default function ProductClient({
     { key: "composition", label: "Состав" },
     { key: "howto", label: "Как принимать" },
     { key: "docs", label: `Документы (${documents.length})` },
-    { key: "reviews", label: "Отзывы" },
   ];
+  if (!product.preview) tabs.push({ key: "reviews", label: "Отзывы" });
 
   return (
     <main className="min-h-screen">
@@ -112,10 +123,12 @@ export default function ProductClient({
           <Link href="/" className="hover:text-[#E8845A]">Главная</Link>
           <span>/</span>
           <Link href="/catalog" className="hover:text-[#E8845A]">Каталог</Link>
-          <span>/</span>
-          <Link href={`/catalog?cat=${product.category}`} className="hover:text-[#E8845A]">
-            БАДы
-          </Link>
+          {!product.preview && <>
+            <span>/</span>
+            <Link href={`/catalog?cat=${product.category}`} className="hover:text-[#E8845A]">
+              БАДы
+            </Link>
+          </>}
           <span>/</span>
           <span className="text-[#1a1a1a]">{product.shortName}</span>
         </nav>
@@ -123,9 +136,9 @@ export default function ProductClient({
 
       {/* Основной блок */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
-        <div className="grid md:grid-cols-2 gap-6 sm:gap-12">
+        <div className={stickPack && !hasPhotos ? "max-w-3xl" : "grid md:grid-cols-2 gap-6 sm:gap-12"}>
           {/* Галерея */}
-          <div className="min-w-0 w-full">
+          {(!stickPack || hasPhotos) && <div className="min-w-0 w-full">
             {/* Невидимая предзагрузка — определяем, какие фото реально существуют */}
             {!hasFixedGallery && (
               <div style={{ display: "none" }}>
@@ -189,7 +202,7 @@ export default function ProductClient({
                 )}
               </div>
             </div>
-          </div>
+          </div>}
 
           {/* Инфо */}
           <div>
@@ -223,7 +236,7 @@ export default function ProductClient({
             </div>
 
             {/* Кому подойдёт */}
-            <div className="bg-[#fdf8f5] border border-[#f0e8e0] rounded-2xl p-5 mb-5">
+            {product.whoNeeds.length > 0 && <div className="bg-[#fdf8f5] border border-[#f0e8e0] rounded-2xl p-5 mb-5">
               <div className="flex items-center gap-2 mb-3">
                 <Check size={16} className="text-[#E8845A]" />
                 <p className="text-xs font-semibold text-[#E8845A] uppercase tracking-widest">Кому подойдёт</p>
@@ -236,7 +249,39 @@ export default function ProductClient({
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
+
+            {stickPack && (
+              <fieldset className="mb-6">
+                <legend className="mb-3 text-sm font-bold text-[#3d302a]">Выберите набор</legend>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {stickPacks.map((option) => {
+                    const selected = option.sticks === stickPack.sticks;
+                    const benefit = 100 * (1 - (option.price / option.sticks) / (smallestPack.price / smallestPack.sticks));
+                    const rounded = Math.round(benefit);
+                    const displayedBenefit = benefit >= rounded && benefit - rounded < 0.15 ? rounded : benefit;
+                    return (
+                      <button
+                        key={option.sticks}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => { setSelectedSticks(option.sticks); setQty(1); setAdded(false); }}
+                        className={`rounded-2xl border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ae542f] ${selected ? "border-[#c66d48] bg-[#fff4ee]" : "border-[#e8dcd4] bg-white hover:bg-[#fff8f5]"}`}
+                      >
+                        <span className="block text-sm font-bold">{option.sticks} стиков</span>
+                        <span className="mt-1 block text-base font-semibold">{option.price.toLocaleString("ru-RU")} ₽</span>
+                        <span className="mt-1 block text-xs font-medium text-[#834a32]">
+                          {option.sticks === smallestPack.sticks ? "Пробный набор" : `Выгода ${displayedBenefit.toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-[#6b625e]">
+                  Выгода рассчитана от {Math.round(smallestPack.price / smallestPack.sticks).toLocaleString("ru-RU")} ₽ за стик в пробном наборе.
+                </p>
+              </fieldset>
+            )}
 
             {/* Выбор граммовки (только для семян) */}
             {isSeed && product.weightVariants && (
@@ -274,6 +319,11 @@ export default function ProductClient({
             <div className="mb-5">
               <div className="flex flex-wrap items-baseline gap-3">
                 <span className="text-3xl font-bold">{activePrice.toLocaleString("ru-RU")} ₽</span>
+                {stickPack && (
+                  <span className="text-sm text-[#6b625e]">
+                    {(stickPack.price / stickPack.sticks).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₽ за стик
+                  </span>
+                )}
                 {activeOldPrice && <span className="text-lg text-[#aaa] line-through">{activeOldPrice.toLocaleString("ru-RU")} ₽</span>}
                 {activeOldPrice && (
                   <span className="rounded-full bg-[#FF6B6B] px-2.5 py-1 text-sm font-bold text-white">
@@ -283,12 +333,16 @@ export default function ProductClient({
                 )}
               </div>
             </div>
-            {!isSeed && (
+            {isSupplement && (
               <p className="-mt-2 mb-5 text-xs font-medium leading-relaxed text-[#756c67]">БАД. Не является лекарственным средством.</p>
             )}
 
             {/* Количество + корзина */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 mb-4">
+            {product.preview ? (
+              <p className="mb-5 inline-flex rounded-full bg-[#f7ede7] px-4 py-2 text-sm font-semibold text-[#6b4534]">
+                Скоро в продаже
+              </p>
+            ) : <><div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 mb-4">
               <div className="flex items-center border border-[#f0e8e0] rounded-full">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-10 h-10 flex items-center justify-center text-[#6b6b6b] hover:bg-[#fdf8f5] rounded-full text-lg">−</button>
                 <span className="w-10 text-center font-semibold text-sm">{qty}</span>
@@ -296,10 +350,10 @@ export default function ProductClient({
               </div>
               <button
                 onClick={handleAddToCart}
-                disabled={!product.inStock}
+                disabled={!canPurchase}
                 className={`new-year-snow-cap min-w-[190px] flex-1 flex items-center justify-center gap-2 font-semibold py-3 rounded-full transition-all disabled:cursor-not-allowed disabled:bg-[#b9b5b2] disabled:text-white ${added ? "bg-green-500 text-white" : "bg-[#E8845A] hover:bg-[#d4703f] text-white hover:-translate-y-0.5 hover:shadow-lg"}`}
               >
-                {!product.inStock ? "Временно нет в наличии" : added ? <><Check size={18} /> Добавлено!</> : <><ShoppingCart size={18} /> В корзину</>}
+                {!canPurchase ? "Недостаточно в наличии" : added ? <><Check size={18} /> Добавлено!</> : <><ShoppingCart size={18} /> В корзину</>}
               </button>
               <button
                 onClick={() => user ? toggleFavorite(product.id) : undefined}
@@ -311,8 +365,9 @@ export default function ProductClient({
             </div>
             <p className="text-sm font-semibold text-center mb-5">
               Итого: {(activePrice * qty).toLocaleString("ru-RU")} ₽
+              {stickPack && <span className="text-[#aaa] font-normal"> · {stickPack.sticks * qty} стиков</span>}
               {isSeed && selectedVariant && <span className="text-[#aaa] font-normal"> · {selectedVariant.label}</span>}
-            </p>
+            </p></>}
 
             {/* Качество */}
             <div className="border border-[#f0e8e0] rounded-2xl p-4">
@@ -380,7 +435,7 @@ export default function ProductClient({
               </div>
             ) : (
               <div>
-                <h3 className="text-xl font-bold mb-6">Что даёт регулярный приём</h3>
+                <h3 className="text-xl font-bold mb-6">{stickPack ? "О формате" : "Что даёт регулярный приём"}</h3>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {product.benefits.map((b, i) => (
                     <div key={i} className="bg-[#fdf8f5] rounded-2xl p-5">
@@ -393,7 +448,7 @@ export default function ProductClient({
             )}
 
             {/* Кому подойдёт */}
-            <div className="bg-gradient-to-br from-[#FDDCCA]/40 to-[#fdf8f5] rounded-2xl p-6">
+            {product.whoNeeds.length > 0 && <div className="bg-gradient-to-br from-[#FDDCCA]/40 to-[#fdf8f5] rounded-2xl p-6">
               <h3 className="text-lg font-bold mb-4">{product.bundleComponents?.length ? "Кому подойдёт набор" : "Кому особенно нужен"}</h3>
               <ul className="grid sm:grid-cols-2 gap-2.5">
                 {product.whoNeeds.map((w, i) => (
@@ -403,11 +458,11 @@ export default function ProductClient({
                   </li>
                 ))}
               </ul>
-            </div>
-            <div className="pt-2">
+            </div>}
+            {!product.preview && <div className="pt-2">
               <h3 className="text-xl font-bold mb-5">Отзывы покупателей</h3>
               <ProductReviews productId={product.id} />
-            </div>
+            </div>}
           </div>
         )}
 
@@ -417,7 +472,7 @@ export default function ProductClient({
               <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest mb-2">Полный состав</p>
               <p className="text-[#1a1a1a] leading-relaxed">{product.composition}</p>
             </div>
-            <h3 className="text-lg font-bold">{product.bundleComponents?.length ? "Состав каждой баночки" : "Почему именно такие формы"}</h3>
+            <h3 className="text-lg font-bold">{stickPack ? "Масса и пищевая ценность" : product.bundleComponents?.length ? "Состав каждой баночки" : "Почему именно такие формы"}</h3>
             <div className="flex flex-col gap-4">
               {product.compositionDetails.map((c, i) => (
                 <div key={i} className="border border-[#f0e8e0] rounded-2xl p-5">
@@ -435,7 +490,7 @@ export default function ProductClient({
               <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest mb-3">Схема приёма</p>
               <p className="text-[#1a1a1a] leading-relaxed">{product.howToTake}</p>
             </div>
-            {!isSeed && (
+            {isSupplement && (
               <p className="mt-4 text-xs leading-relaxed text-[#8f8782]">БАД. Не является лекарственным средством. Перед применением проконсультируйтесь со специалистом.</p>
             )}
           </div>
@@ -443,6 +498,8 @@ export default function ProductClient({
 
         {activeTab === "docs" && (
           <div className="max-w-2xl flex flex-col gap-3">
+            {documents.length === 0 && <p className="text-sm text-[#6b625e]">Документы появятся перед открытием продаж.</p>}
+            {isSupplement && <>
             <details className="group overflow-hidden rounded-2xl border border-[#f0d8ca] bg-gradient-to-br from-[#fff8f4] to-[#fdf8f5]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 items-center gap-3">
@@ -497,6 +554,8 @@ export default function ProductClient({
                 </p>
               </div>
             </details>
+            </>}
+            {documents.length > 0 && <>
 
             <p className="text-sm text-[#777] leading-relaxed">Все документы доступны в PDF и открываются в новой вкладке.</p>
             {documents.map((doc, i) => (
@@ -518,6 +577,7 @@ export default function ProductClient({
                 <p><b>ISO и другие сертификаты.</b> Содержит документы о системе качества производства.</p>
               </div>
             </details>
+            </>}
           </div>
         )}
 

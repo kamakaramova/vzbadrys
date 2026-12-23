@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import type { Product } from "@/lib/products";
+import { productIdFromCartId, stickPackCartId } from "@/lib/cartProductId";
 import { buildBundleOrderLines, HEALTH_BUNDLE_COMPONENT_IDS, HEALTH_BUNDLE_ID } from "@/lib/bundle";
 import {
   CURRENCY_CODE,
@@ -66,17 +67,24 @@ function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
 }
 
-function getBaseProductId(cartId: string) {
-  return cartId.match(/^(.+)-(\d+)g$/)?.[1] ?? cartId;
-}
-
-function resolveProductPrice(product: Product, cartId: string) {
+function resolveProductPrice(product: Product, cartId: string): { price: number; stockAmount: number; label?: string } {
+  if (product.stickPacks?.length) {
+    const option = product.stickPacks.find((pack) => stickPackCartId(product.id, pack.sticks) === cartId);
+    if (!option || !Number.isSafeInteger(option.sticks) || option.sticks < 1 ||
+        !Number.isSafeInteger(option.price) || option.price < 1) {
+      throw new Error(`Выберите набор для товара «${product.name}»`);
+    }
+    return { price: option.price, stockAmount: option.sticks, label: `${option.sticks} стиков` };
+  }
+  if (cartId.endsWith("sticks") && cartId !== product.id) {
+    throw new Error(`Не найдена фасовка товара ${product.name}`);
+  }
   const match = cartId.match(/^(.+)-(\d+)g$/);
   if (!match) return { price: product.price, stockAmount: 1 };
   const grams = Number(match[2]);
   const variant = product.weightVariants?.find((item) => item.grams === grams);
   if (!variant) throw new Error(`Не найдена фасовка товара ${product.name}`);
-  return { price: variant.price, stockAmount: grams };
+  return { price: variant.price, stockAmount: grams, label: grams === 1000 ? "1 кг" : `${grams} г` };
 }
 
 function distributeProductTotal(
@@ -159,7 +167,7 @@ export async function POST(request: NextRequest) {
   }
 
   const productIds = [...new Set(requestedItems.flatMap((item) => {
-    const id = getBaseProductId(item.id);
+    const id = productIdFromCartId(item.id);
     return id === HEALTH_BUNDLE_ID ? [id, ...HEALTH_BUNDLE_COMPONENT_IDS] : [id];
   }))];
   const { data: productRows, error: productError } = await db
@@ -193,10 +201,11 @@ export async function POST(request: NextRequest) {
 
   try {
     for (const item of requestedItems) {
-      const productId = getBaseProductId(item.id);
+      const productId = productIdFromCartId(item.id);
       const product = productMap.get(productId);
       if (!product) return badRequest("Один из товаров закончился. Обновите корзину");
       if (product.category !== "bads") return badRequest("Один из товаров больше недоступен. Удалите его из корзины");
+      if (product.preview) return badRequest("Продажи этого товара ещё не открылись");
       if (productId === HEALTH_BUNDLE_ID) {
         if (product.bundleEnabled !== true || item.id !== HEALTH_BUNDLE_ID) {
           return badRequest("Набор временно недоступен. Обновите корзину");
@@ -212,16 +221,17 @@ export async function POST(request: NextRequest) {
         });
         continue;
       }
-      if (!product.inStock) return badRequest("Один из товаров закончился. Обновите корзину");
+      if (!product.inStock || (product.stickPacks?.length && typeof product.stockQty !== "number")) {
+        return badRequest("Один из товаров закончился. Обновите корзину");
+      }
       const resolved = resolveProductPrice(product, item.id);
       const requiredStock = resolved.stockAmount * item.quantity;
       requireStock(productId, requiredStock);
-      const grams = item.id.match(/^.+-(\d+)g$/)?.[1];
       orderLines.push({
         cartId: item.id,
         productId,
-        name: grams ? `${product.name}, ${Number(grams) === 1000 ? "1 кг" : `${grams} г`}` : product.name,
-        fiscalName: getFiscalProductName(productId, product.name),
+        name: resolved.label ? `${product.name}, ${resolved.label}` : product.name,
+        fiscalName: getFiscalProductName(productId, product.stickPacks?.length ? `${product.name}, ${resolved.label}` : product.name),
         needMark: product.category === "bads",
         quantity: item.quantity,
         unitPrice: resolved.price,
@@ -265,7 +275,7 @@ export async function POST(request: NextRequest) {
     }
     const productIds = Array.isArray(promo.product_ids) ? promo.product_ids as string[] : null;
     promoSubtotal = calculatePromoEligibleSubtotal(requestedItems.map((item) => {
-      const product = productMap.get(getBaseProductId(item.id))!;
+      const product = productMap.get(productIdFromCartId(item.id))!;
       return { id: item.id, quantity: item.quantity, price: resolveProductPrice(product, item.id).price };
     }), productIds);
     if (promoSubtotal <= 0) return badRequest("Промокод не действует на товары в корзине");

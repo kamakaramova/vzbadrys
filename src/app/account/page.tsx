@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { useAuthStore, Order, STATUS_LABELS } from "@/store/authStore";
 import { getProductById } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
+import { productIdFromCartId } from "@/lib/cartProductId";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -457,7 +458,7 @@ export default function AccountPage() {
                               </div>
                               <div className="flex flex-wrap gap-2 mt-3" aria-label="Товары в заказе">
                                 {order.items.slice(0, 5).map((item, index) => {
-                                  const productId = item.id.replace(/-(\d+)g$/, "");
+                                  const productId = productIdFromCartId(item.id);
                                   return <div key={`${item.id}-${index}`} className="relative w-16 h-12 sm:w-20 sm:h-14 rounded-xl border border-[#f0e8e0] bg-[#fdf8f5] overflow-hidden flex items-center justify-center">
                                     <img src={productImagePaths(productId, 1)[0]} alt={item.name} className="w-full h-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} />
                                   </div>;
@@ -514,7 +515,7 @@ export default function AccountPage() {
                   {reviewMessage && <div className={`mb-5 rounded-2xl px-4 py-3 text-sm ${reviewMessage.ok ? "bg-green-50 text-green-700" : "bg-red-50 text-red-600"}`}>{reviewMessage.text}</div>}
                   <div className="space-y-4">
                     {orders.filter((order) => order.paymentStatus === "paid").flatMap((order) => order.items.map((item) => ({ order, item }))).map(({ order, item }) => {
-                      const productId = item.id.replace(/-(\d+)g$/, "");
+                      const productId = productIdFromCartId(item.id);
                       const editing = reviewForm.productId === productId;
                       return <div key={`${order.id}-${item.id}`} className="bg-white rounded-3xl border border-[#f0e8e0] p-5">
                         <div className="flex items-center gap-4">

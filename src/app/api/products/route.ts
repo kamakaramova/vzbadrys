@@ -51,12 +51,20 @@ export async function POST(req: NextRequest) {
   const now = new Date().toISOString();
 
   if (body.op === "upsert" && body.product) {
-    const p = body.product as { id: string; category?: string };
+    const p = body.product as { id: string; category?: string; stickPacks?: Product["stickPacks"] };
     if (p.category !== "bads") return NextResponse.json({ error: "Разрешены только товары категории БАД" }, { status: 400 });
+    const packs = p.stickPacks;
+    if (packs !== undefined && (!Array.isArray(packs) || packs.length === 0 || packs.some((pack, index) =>
+      !pack || !Number.isSafeInteger(pack.sticks) || pack.sticks <= (packs[index - 1]?.sticks ?? 0) ||
+      !Number.isSafeInteger(pack.price) || pack.price <= 0
+    ))) {
+      return NextResponse.json({ error: "Проверьте количество стиков и цены наборов" }, { status: 400 });
+    }
     const { data: current } = await db.from("products").select("data").eq("id", p.id).maybeSingle();
     const currentProduct = (current?.data ?? {}) as Record<string, unknown>;
     const nextProduct = {
       ...(p as Record<string, unknown>),
+      ...(packs ? { price: packs[0].price } : {}),
       ...(typeof currentProduct.stockQty === "number" ? { stockQty: currentProduct.stockQty } : {}),
       ...(typeof currentProduct.inStock === "boolean" ? { inStock: currentProduct.inStock } : {}),
       ...(p.id === HEALTH_BUNDLE_ID && typeof currentProduct.bundleEnabled === "boolean"
@@ -72,6 +80,7 @@ export async function POST(req: NextRequest) {
     const { data: current, error: readError } = await db.from("products").select("data").eq("id", body.id).maybeSingle();
     if (readError || !current) return NextResponse.json({ error: "Товар не найден" }, { status: 404 });
     const product = current.data as Record<string, unknown>;
+    if (product.preview) return NextResponse.json({ error: "Продажи для этой карточки ещё не открыты" }, { status: 409 });
     const isBundle = body.id === HEALTH_BUNDLE_ID;
     const nextValue = isBundle ? !(product.bundleEnabled !== false) : !Boolean(product.inStock);
     const { data: partRows, error: partsError } = isBundle

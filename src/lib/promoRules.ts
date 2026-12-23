@@ -1,8 +1,6 @@
-export type PromoCartItem = { id: string; price: number; quantity: number };
+import { productIdFromCartId } from "./cartProductId";
 
-function productIdFromCartId(cartId: string) {
-  return cartId.match(/^(.+)-(\d+)g$/)?.[1] ?? cartId;
-}
+export type PromoCartItem = { id: string; price: number; quantity: number };
 
 // null означает «все товары»; пустой список не является допустимой областью действия.
 export function promoEligibleSubtotal(items: PromoCartItem[], productIds: string[] | null): number {

@@ -10,6 +10,8 @@ export const HEALTH_BUNDLE_COMPONENT_IDS = [
 // Комплект не является отдельной складской единицей: доступный остаток равен
 // минимальному остатку среди трёх физических баночек.
 export function withBundleAvailability(catalogue: Product[]): Product[] {
+  // Предпросмотр остаётся доступен по ссылке до запуска продаж.
+  catalogue = catalogue.map((product) => product.preview && product.inStock ? { ...product, inStock: false } : product);
   const bundle = catalogue.find((product) => product.id === HEALTH_BUNDLE_ID);
   if (!bundle) return catalogue;
 

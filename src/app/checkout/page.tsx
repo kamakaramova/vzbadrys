@@ -11,6 +11,7 @@ import { useBonusBalance } from "@/lib/useBonusBalance";
 import PochtaWidget, { PochtaPoint } from "@/components/PochtaWidget";
 import PaymentLogos from "@/components/PaymentLogos";
 import { productImagePaths } from "@/lib/productImages";
+import { productIdFromCartId } from "@/lib/cartProductId";
 import { DELIVERY_CONTACT_EMAIL, getDeliveryRestriction, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
@@ -564,7 +565,7 @@ export default function CheckoutPage() {
                     <div key={item.id} className="flex items-center gap-3">
                       <div className="w-16 h-10 bg-[#fdf8f5] rounded-xl overflow-hidden flex-shrink-0">
                         <img
-                          src={productImagePaths(item.id.replace(/-(\d+)g$/, ""), 1)[0] || item.image}
+                          src={productImagePaths(productIdFromCartId(item.id), 1)[0] || item.image}
                           alt={item.name}
                           className="w-full h-full object-cover"
                           onError={(event) => { event.currentTarget.style.display = "none"; }}

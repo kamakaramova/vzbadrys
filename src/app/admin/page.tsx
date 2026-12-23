@@ -2403,11 +2403,11 @@ export default function AdminPage() {
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDDCCA] text-[#8b4513]">{p.badge}</span>
                         )}
                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${p.inStock ? "bg-green-100 text-green-700" : "bg-red-100 text-red-500"}`}>
-                          {p.inStock ? "В наличии" : "Нет в наличии"}
+                          {p.preview ? "Черновик" : p.inStock ? "В наличии" : "Нет в наличии"}
                         </span>
                       </div>
                       <p className="text-xs text-[#aaa] mt-0.5">
-                        {p.category === "bads" ? `БАД · ${p.weight}` : `Семена · ${(p.weightVariants ?? []).map((v) => v.label).join(" / ") || "фасовки не заданы"}`}
+                        {p.stickPacks?.length ? p.weight : p.category === "bads" ? `БАД · ${p.weight}` : `Семена · ${(p.weightVariants ?? []).map((v) => v.label).join(" / ") || "фасовки не заданы"}`}
                         {p.stockQty !== undefined && <span> · Остаток: <b>{p.category === "seeds" ? (p.stockQty >= 1000 ? `${(p.stockQty / 1000).toLocaleString("ru-RU")} кг` : `${p.stockQty} г`) : `${p.stockQty} шт.`}</b></span>}
                       </p>
                     </div>
@@ -2423,7 +2423,7 @@ export default function AdminPage() {
                         </>
                       ) : (
                         <>
-                          <p className="font-bold text-[#E8845A]">{p.price.toLocaleString("ru-RU")} ₽</p>
+                          <p className="font-bold text-[#E8845A]">{p.stickPacks?.length ? "от " : ""}{p.price.toLocaleString("ru-RU")} ₽</p>
                           {p.oldPrice && <p className="text-xs text-[#aaa] line-through">{p.oldPrice.toLocaleString("ru-RU")} ₽</p>}
                         </>
                       )}
@@ -2432,6 +2432,7 @@ export default function AdminPage() {
                     {/* Действия */}
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <button
+                        disabled={p.preview}
                         onClick={async () => {
                           const result = await toggleStock(p.id);
                           setProductsMessage(result.ok
@@ -2439,8 +2440,8 @@ export default function AdminPage() {
                             : `Не удалось сохранить наличие: ${result.error}`,
                           );
                         }}
-                        title={p.inStock ? "Снять с продажи" : "Вернуть в продажу"}
-                        className={`p-2 rounded-xl transition-all ${p.inStock ? "text-green-500 hover:bg-green-50" : "text-[#ccc] hover:bg-[#fdf8f5]"}`}
+                        title={p.preview ? "Продажи для черновика не открыты" : p.inStock ? "Снять с продажи" : "Вернуть в продажу"}
+                        className={`p-2 rounded-xl transition-all disabled:cursor-not-allowed ${p.inStock ? "text-green-500 hover:bg-green-50" : "text-[#ccc] hover:bg-[#fdf8f5]"}`}
                       >
                         {p.inStock ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
                       </button>
@@ -2498,7 +2499,30 @@ export default function AdminPage() {
                 />
                 <p className="mt-1.5 text-xs text-[#aaa]">Должен совпадать с артикулом в Ozon и не меняться для этого товара.</p>
               </div>
-              {editingProduct.category === "bads" && (() => {
+              {editingProduct.stickPacks?.length ? (
+                <fieldset className="grid grid-cols-2 gap-3">
+                  <legend className="mb-2 text-sm font-semibold">Цены наборов</legend>
+                  {editingProduct.stickPacks.map((pack) => (
+                    <label key={pack.sticks} className="text-sm text-[#6b6b6b]">
+                      {pack.sticks} стиков
+                      <input
+                        type="number"
+                        min={1}
+                        step={1}
+                        value={pack.price}
+                        onChange={(event) => {
+                          const price = Number(event.target.value);
+                          const stickPacks = editingProduct.stickPacks!.map((option) =>
+                            option.sticks === pack.sticks ? { ...option, price } : option
+                          );
+                          setEditingProduct({ ...editingProduct, stickPacks, price: stickPacks[0].price });
+                        }}
+                        className="mt-1 w-full rounded-2xl border border-[#f0e8e0] px-4 py-2"
+                      />
+                    </label>
+                  ))}
+                </fieldset>
+              ) : editingProduct.category === "bads" && (() => {
                 const regular = editingProduct.oldPrice ?? editingProduct.price;
                 const discount = editingProduct.discountPercent ?? 0;
                 const finalPrice = discount > 0 ? Math.round(regular * (1 - discount / 100)) : regular;
