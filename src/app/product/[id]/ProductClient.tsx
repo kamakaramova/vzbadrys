@@ -414,6 +414,21 @@ export default function ProductClient({
               <p className="text-[#1a1a1a] leading-relaxed text-base">{product.description}</p>
             </div>
 
+            {product.descriptionSections?.map((section) => (
+              <section key={section.title} className="space-y-4">
+                <h3 className="text-xl font-bold">{section.title}</h3>
+                {section.intro && <p className="leading-relaxed text-[#6b625e]">{section.intro}</p>}
+                <dl className={`grid gap-3 ${section.items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+                  {section.items.map((item) => (
+                    <div key={item.title} className="rounded-2xl border border-[#f0e8e0] bg-[#fdf8f5] p-4 sm:p-5">
+                      <dt className="mb-1.5 font-semibold text-[#583527]">{item.title}</dt>
+                      <dd className="text-sm leading-relaxed text-[#6b625e]">{item.desc}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+
             {bundleProducts.length > 0 ? (
               <div className="space-y-8">
                 {bundleProducts.map((item) => (

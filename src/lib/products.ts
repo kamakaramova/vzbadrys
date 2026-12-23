@@ -33,6 +33,11 @@ export interface Product {
   images: string[];
   badge?: string;
   description: string;
+  descriptionSections?: {
+    title: string;
+    intro?: string;
+    items: { title: string; desc: string }[];
+  }[];
   symptoms: string[];
   composition: string;
   compositionDetails: { title: string; desc: string }[];
