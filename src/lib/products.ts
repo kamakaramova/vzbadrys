@@ -45,6 +45,11 @@ export interface Product {
   benefits: { title: string; desc: string }[];
   whoNeeds: string[];
   qualityPoints: string[];
+  productInformation?: {
+    shelfLife: string;
+    storage: string;
+    manufacturer: string;
+  };
   howToTake: string;
   documents: { name: string; url: string }[];
   inStock: boolean;

@@ -64,6 +64,8 @@ export default function ProductClient({
   const activeOldPrice = stickPack ? undefined : selectedVariant ? selectedVariant.oldPrice : product.oldPrice;
   const canPurchase = product.inStock && !product.preview &&
     (!stickPack || (product.stockQty ?? 0) >= stickPack.sticks * qty);
+  const productInformation = product.productInformation;
+  const qualityPoints = productInformation ? [productInformation.shelfLife] : product.qualityPoints;
   // Счётчик вкладки и список ниже используют один и тот же набор файлов.
   const documents = product.documents.filter((document) => document.name.trim() && document.url.trim());
   const documentDescription = (name: string) => {
@@ -113,7 +115,7 @@ export default function ProductClient({
     { key: "description", label: "Описание" },
     { key: "composition", label: "Состав" },
     { key: "howto", label: "Как принимать" },
-    { key: "docs", label: `Документы (${documents.length})` },
+    { key: "docs", label: productInformation && documents.length === 0 ? "Документы" : `Документы (${documents.length})` },
   ];
   if (!product.preview) tabs.push({ key: "reviews", label: "Отзывы" });
 
@@ -380,10 +382,12 @@ export default function ProductClient({
             <div className="border border-[#f0e8e0] rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Shield size={15} className="text-[#E8845A]" />
-                <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest">Состав и качество</p>
+                <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest">
+                  {productInformation ? "Срок годности" : "Состав и качество"}
+                </p>
               </div>
               <ul className="flex flex-col gap-2">
-                {product.qualityPoints.map((q, i) => (
+                {qualityPoints.map((q, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm">
                     <Check size={14} className="text-[#E8845A] mt-0.5 flex-shrink-0" />
                     {q}
@@ -525,6 +529,21 @@ export default function ProductClient({
 
         {activeTab === "docs" && (
           <div className="max-w-2xl flex flex-col gap-3">
+            {productInformation && (
+              <section className="space-y-3 rounded-2xl border border-[#f0e8e0] p-4 sm:p-5">
+                <h3 className="font-semibold text-[#1a1a1a]">Сведения о товаре</h3>
+                <dl className="space-y-3 text-sm leading-relaxed">
+                  <div>
+                    <dt className="font-medium text-[#1a1a1a]">Изготовитель</dt>
+                    <dd className="text-[#6b625e]">{productInformation.manufacturer}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-[#1a1a1a]">Условия хранения</dt>
+                    <dd className="text-[#6b625e]">{productInformation.storage}</dd>
+                  </div>
+                </dl>
+              </section>
+            )}
             {documents.length === 0 && <p className="text-sm text-[#6b625e]">Документы появятся перед открытием продаж.</p>}
             {isSupplement && <>
             <details className="group overflow-hidden rounded-2xl border border-[#f0d8ca] bg-gradient-to-br from-[#fff8f4] to-[#fdf8f5]">
