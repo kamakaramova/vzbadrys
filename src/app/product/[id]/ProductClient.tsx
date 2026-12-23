@@ -544,7 +544,13 @@ export default function ProductClient({
                 </dl>
               </section>
             )}
-            {documents.length === 0 && <p className="text-sm text-[#6b625e]">Документы появятся перед открытием продаж.</p>}
+            {documents.length === 0 && (product.preview ? (
+              <p className="text-sm text-[#6b625e]">Документы появятся перед открытием продаж.</p>
+            ) : (
+              <p className="text-sm text-[#6b625e]">
+                По вопросам о документах <Link href="/contacts" className="font-medium text-[#C45E36] underline underline-offset-2">напишите нам</Link>.
+              </p>
+            ))}
             {isSupplement && <>
             <details className="group overflow-hidden rounded-2xl border border-[#f0d8ca] bg-gradient-to-br from-[#fff8f4] to-[#fdf8f5]">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
@@ -562,7 +568,7 @@ export default function ProductClient({
 
               <div className="border-t border-[#f0d8ca] bg-white/70 p-4 sm:p-5">
                 <p className="text-sm leading-relaxed text-[#4f4945]">
-                  <b className="text-[#1a1a1a]">Ответ.</b> На каждой нашей баночке есть индивидуальный код Data Matrix системы «Честный ЗНАК». По нему можно проверить, что товар зарегистрирован в государственной системе маркировки, а сведения о продукте совпадают.
+                  <b className="text-[#1a1a1a]">Ответ.</b> Если на упаковке есть код Data Matrix системы «Честный ЗНАК», отсканируйте его, чтобы проверить сведения о товаре.
                 </p>
 
                 <ol className="mt-5 space-y-4">
@@ -581,7 +587,7 @@ export default function ProductClient({
                   <li className="flex gap-3">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8845A] text-xs font-bold text-white">3</span>
                     <p className="pt-0.5 text-sm leading-relaxed text-[#4f4945]">
-                      <b className="text-[#1a1a1a]">Проверьте результат:</b> приложение покажет статус кода и сведения о товаре. Название и производитель должны соответствовать информации на баночке.
+                      <b className="text-[#1a1a1a]">Проверьте результат:</b> приложение покажет статус кода и сведения о товаре. Название и производитель должны соответствовать информации на упаковке.
                     </p>
                   </li>
                 </ol>
@@ -596,7 +602,7 @@ export default function ProductClient({
                 </div>
 
                 <p className="mt-4 rounded-xl bg-[#fdf3ed] px-3.5 py-3 text-xs leading-relaxed text-[#756c67]">
-                  Напишите нам, если код не считывается, приложение сообщает о проблеме или данные не совпадают с информацией на баночке. Поможем всё проверить.
+                  Напишите нам, если код не считывается, приложение сообщает о проблеме или данные не совпадают с информацией на упаковке. Поможем всё проверить.
                 </p>
               </div>
             </details>
