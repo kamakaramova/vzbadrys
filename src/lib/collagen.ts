@@ -1,4 +1,5 @@
 import type { Product } from "./products";
+import { productImagePaths } from "./productImages";
 
 export const collagen: Product = {
   id: "collagen-cherry",
@@ -7,7 +8,7 @@ export const collagen: Product = {
   shortName: "Коллаген в стиках",
   category: "bads",
   price: 815,
-  images: [],
+  images: productImagePaths("collagen-cherry"),
   badge: "Новинка",
   description:
     "Коллаген со вкусом вишни в отдельных стиках по 15 г. Можно начать с пяти стиков, чтобы познакомиться со вкусом, или взять набор побольше. В составе пищевой гидролизат коллагена, вишнёвый сок, витамин C, коэнзим Q10, хондроитин, глюкозамин и гиалуроновая кислота.",

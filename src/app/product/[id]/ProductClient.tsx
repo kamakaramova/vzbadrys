@@ -161,6 +161,9 @@ export default function ProductClient({
                   {loadedImages.map((src, i) => (
                     <button
                       key={src}
+                      type="button"
+                      aria-label={`Фото ${i + 1} из ${loadedImages.length}`}
+                      aria-pressed={i === shownIndex}
                       onClick={() => setImageIndex(i)}
                       className={`aspect-[4/5] w-14 sm:w-full rounded-xl overflow-hidden bg-[#fdf8f5] border-2 flex-shrink-0 transition-colors ${i === shownIndex ? "border-[#E8845A]" : "border-[#f0e8e0] hover:border-[#f5c9b0]"}`}
                     >
@@ -182,10 +185,10 @@ export default function ProductClient({
                 )}
                 {loadedImages.length > 1 && (
                   <>
-                    <button onClick={() => setImageIndex((i) => (i - 1 + loadedImages.length) % loadedImages.length)} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full shadow flex items-center justify-center hover:bg-white">
+                    <button type="button" aria-label="Предыдущее фото" onClick={() => setImageIndex((i) => (i - 1 + loadedImages.length) % loadedImages.length)} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full shadow flex items-center justify-center hover:bg-white">
                       <ChevronLeft size={16} />
                     </button>
-                    <button onClick={() => setImageIndex((i) => (i + 1) % loadedImages.length)} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full shadow flex items-center justify-center hover:bg-white">
+                    <button type="button" aria-label="Следующее фото" onClick={() => setImageIndex((i) => (i + 1) % loadedImages.length)} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/90 rounded-full shadow flex items-center justify-center hover:bg-white">
                       <ChevronRight size={16} />
                     </button>
                   </>
