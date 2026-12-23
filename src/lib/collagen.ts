@@ -6,7 +6,7 @@ export const collagen: Product = {
   name: "Пищевой коллаген со вкусом вишни",
   shortName: "Коллаген в стиках",
   category: "bads",
-  price: 720,
+  price: 815,
   images: [],
   badge: "Новинка",
   description:
@@ -36,10 +36,10 @@ export const collagen: Product = {
   weight: "15 г в одном стике",
   servings: 5,
   stickPacks: [
-    { sticks: 5, price: 720 },
-    { sticks: 10, price: 1350 },
-    { sticks: 15, price: 1950 },
-    { sticks: 20, price: 2450 },
-    { sticks: 30, price: 3450 },
+    { sticks: 5, price: 815 },
+    { sticks: 10, price: 1485 },
+    { sticks: 15, price: 2145 },
+    { sticks: 20, price: 2695 },
+    { sticks: 30, price: 3890 },
   ],
 };
