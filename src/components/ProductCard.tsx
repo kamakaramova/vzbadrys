@@ -10,6 +10,7 @@ export default function ProductCard({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const mainImage = productImagePaths(product.id, 1)[0];
+  const raisedBadge = product.id === "collagen-cherry" && product.badge === "Новинка";
   const addItem = useCartStore((s) => s.addItem);
   const toggleFavorite = useAuthStore((s) => s.toggleFavorite);
   const isFavorite = useAuthStore((s) => s.isFavorite(product.id));
@@ -26,16 +27,16 @@ export default function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#f0e8e0] bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+    <div className={`group flex h-full flex-col rounded-3xl border border-[#f0e8e0] bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${raisedBadge ? "" : "overflow-hidden"}`}>
       {/* Фото */}
       <a href={`/product/${product.id}`}>
-        <div className="relative aspect-[4/5] bg-[#fdf8f5] overflow-hidden">
+        <div className={`relative aspect-[4/5] bg-[#fdf8f5] ${raisedBadge ? "rounded-t-3xl" : "overflow-hidden"}`}>
           {!imgError ? (
             <img
               src={mainImage}
               alt={product.name}
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover"
+              className={`w-full h-full object-cover ${raisedBadge ? "rounded-t-3xl" : ""}`}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
@@ -46,7 +47,8 @@ export default function ProductCard({ product }: { product: Product }) {
             </div>
           )}
           {product.badge && (
-            <div className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold
+            <div className={`absolute px-3 py-1 rounded-full text-xs font-semibold
+              ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : "top-3 left-3"}
               ${product.badge === "Хит" ? "bg-[#E8845A] text-white" : ""}
               ${product.badge === "Новинка" ? "bg-[#4CAF50] text-white" : ""}
               ${product.badge === "Скидка" ? "bg-[#FF6B6B] text-white" : ""}

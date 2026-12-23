@@ -37,6 +37,7 @@ export default function ProductClient({
     ? imageCandidates
     : imageCandidates.filter((src) => loadedMap[src]);
   const hasPhotos = loadedImages.length > 0;
+  const raisedBadge = product.id === "collagen-cherry" && product.badge === "Новинка";
   const shownIndex = Math.min(imageIndex, Math.max(0, loadedImages.length - 1));
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -175,9 +176,9 @@ export default function ProductClient({
               )}
 
               {/* Главное фото */}
-              <div className="relative aspect-[4/5] min-w-0 w-full max-w-full flex-1 bg-[#fdf8f5] rounded-2xl overflow-hidden flex items-center justify-center sm:max-w-[460px]">
+              <div className={`relative aspect-[4/5] min-w-0 w-full max-w-full flex-1 bg-[#fdf8f5] rounded-2xl flex items-center justify-center sm:max-w-[460px] ${raisedBadge ? "" : "overflow-hidden"}`}>
                 {hasPhotos ? (
-                  <img src={loadedImages[shownIndex]} alt={product.name} className="block w-full h-full max-w-full object-cover" />
+                  <img src={loadedImages[shownIndex]} alt={product.name} className="block w-full h-full max-w-full rounded-2xl object-cover" />
                 ) : (
                   <div className="text-center">
                     <div className="text-[100px]">{product.category === "bads" ? "💊" : "🌱"}</div>
@@ -195,7 +196,8 @@ export default function ProductClient({
                   </>
                 )}
                 {product.badge && (
-                  <div className={`absolute top-3 left-3 px-3 py-1.5 rounded-full text-xs font-bold
+                  <div className={`absolute px-3 py-1.5 rounded-full text-xs font-bold
+                    ${raisedBadge ? "top-0 right-3 z-10 -translate-y-3/4 shadow-sm" : "top-3 left-3"}
                     ${product.badge === "Хит" ? "bg-[#E8845A] text-white" : ""}
                     ${product.badge === "Новинка" ? "bg-[#4CAF50] text-white" : ""}
                     ${product.badge === "Скидка" ? "bg-[#FF6B6B] text-white" : ""}
