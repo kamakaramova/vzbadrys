@@ -39,7 +39,8 @@ export default function ProductClient({
     ? imageCandidates
     : imageCandidates.filter((src) => loadedMap[src]);
   const hasPhotos = loadedImages.length > 0;
-  const raisedBadge = product.id === "collagen-cherry" && product.badge === "Новинка";
+  const raisedBadge = (product.id === "collagen-cherry" && product.badge === "Новинка")
+    || (bundleOffer && product.badge === "Выгодно");
   const shownIndex = Math.min(imageIndex, Math.max(0, loadedImages.length - 1));
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);

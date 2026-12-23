@@ -12,8 +12,9 @@ export default function ProductCard({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const mainImage = productImagePaths(product.id, 1)[0];
-  const raisedBadge = product.id === "collagen-cherry" && product.badge === "Новинка";
   const bundleOffer = comparesBundlePrices(product);
+  const raisedBadge = (product.id === "collagen-cherry" && product.badge === "Новинка")
+    || (bundleOffer && product.badge === "Выгодно");
   const addItem = useCartStore((s) => s.addItem);
   const toggleFavorite = useAuthStore((s) => s.toggleFavorite);
   const isFavorite = useAuthStore((s) => s.isFavorite(product.id));
