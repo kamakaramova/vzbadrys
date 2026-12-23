@@ -20,6 +20,7 @@ export const collagen: Product = {
     servingGrams: 15,
     energyPer100g: "275 кДж / 66 ккал",
     rows: [
+      { name: "Белки", amountPer100g: "10,5 г", percentPerServing: "2", reference: "recommended" },
       { name: "Углеводы", amountPer100g: "5,5 г", percentPerServing: "0,2", reference: "recommended" },
       { name: "Жиры", amountPer100g: "0,2 г", percentPerServing: "0,1", reference: "recommended" },
       { name: "Хондроитинсульфат", amountPer100g: "5 330 мг", percentPerServing: "66", reference: "adequate" },
