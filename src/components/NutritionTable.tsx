@@ -4,19 +4,21 @@ const portionNumber = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 
 
 function amountPerServing(amountPer100g: string, servingGrams: number): string {
   const amount = /^(\d[\d\s]*(?:,\d+)?)\s+(мг|г)$/u.exec(amountPer100g);
-  if (!amount) return "—";
+  if (!amount) return "–";
 
   const gramsOrMilligrams = Number(amount[1].replace(/\s/g, "").replace(",", "."));
   return `${portionNumber.format(gramsOrMilligrams * servingGrams / 100)} ${amount[2]}`;
 }
 
 export default function NutritionTable({ nutrition }: { nutrition: NutritionLabel }) {
+  const servingWeight = `${nutrition.servingGrams}\u00a0г`;
+
   return (
     <section aria-labelledby="nutrition-heading" className="space-y-3">
       <h3 id="nutrition-heading" className="text-lg font-bold">Пищевая ценность</h3>
       <p className="text-sm leading-relaxed text-[#6b625e]">
-        Энергетическая ценность на 100 г — <strong className="text-[#1a1a1a]">{nutrition.energyPer100g}</strong>.
-        {" "}Один стик — {nutrition.servingGrams} г.
+        Энергетическая ценность на 100 г составляет <strong className="text-[#1a1a1a]">{nutrition.energyPer100g}</strong>.
+        {" "}В одном стике {servingWeight}.
       </p>
       <div className="overflow-hidden rounded-2xl border border-[#e8dcd4]">
         <table aria-labelledby="nutrition-heading" aria-describedby="nutrition-notes" className="w-full table-fixed text-xs leading-snug sm:text-sm">
@@ -31,7 +33,7 @@ export default function NutritionTable({ nutrition }: { nutrition: NutritionLabe
               <th scope="col" className="px-2 py-3 text-left sm:px-4">Компонент</th>
               <th scope="col" className="px-1 py-3 text-right sm:px-4">На 100 г</th>
               <th scope="col" className="px-1 py-3 text-right sm:px-4">
-                На 1 стик <span className="block sm:inline">({nutrition.servingGrams} г)</span>
+                На 1 стик <span className="block sm:inline">({servingWeight})</span>
               </th>
               <th scope="col" className="px-1 py-3 text-right sm:px-4">% от нормы на стик</th>
             </tr>
@@ -54,8 +56,8 @@ export default function NutritionTable({ nutrition }: { nutrition: NutritionLabe
       </div>
       <div id="nutrition-notes" className="space-y-1 text-xs leading-relaxed text-[#6b625e]">
         <p>Количество на один стик рассчитано по данным на 100 г. Проценты указаны на один стик по этикетке.</p>
-        <p>* РУСП — рекомендуемый уровень суточного потребления.</p>
-        <p>** АУП — адекватный уровень потребления.</p>
+        <p>* Рекомендуемый уровень суточного потребления (РУСП).</p>
+        <p>** Адекватный уровень потребления (АУП).</p>
       </div>
     </section>
   );

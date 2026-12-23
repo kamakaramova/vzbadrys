@@ -519,7 +519,7 @@ export default function ProductClient({
           <div className="max-w-xl">
             <div className="bg-[#fdf8f5] rounded-2xl p-6">
               <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest mb-3">Схема приёма</p>
-              <p className="text-[#1a1a1a] leading-relaxed">{product.howToTake}</p>
+              <p className="whitespace-pre-line text-[#1a1a1a] leading-relaxed">{product.howToTake}</p>
             </div>
             {isSupplement && (
               <p className="mt-4 text-xs leading-relaxed text-[#8f8782]">БАД. Не является лекарственным средством. Перед применением проконсультируйтесь со специалистом.</p>
@@ -596,7 +596,7 @@ export default function ProductClient({
                 </div>
 
                 <p className="mt-4 rounded-xl bg-[#fdf3ed] px-3.5 py-3 text-xs leading-relaxed text-[#756c67]">
-                  Если код не считывается, приложение сообщает о проблеме или данные не совпадают с баночкой — напишите нам, и мы поможем всё проверить.
+                  Напишите нам, если код не считывается, приложение сообщает о проблеме или данные не совпадают с информацией на баночке. Поможем всё проверить.
                 </p>
               </div>
             </details>
