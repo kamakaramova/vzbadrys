@@ -1,6 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { FIRST_ORDER_PROMO_CODE, SHOW_FIRST_ORDER_PROMO } from "@/lib/campaignVisibility";
 
 export interface PromoCode {
   id: string;
@@ -29,7 +30,7 @@ export const usePromoStore = create<PromoStore>()(
   persist(
     (set, get) => ({
       promos: [
-        { id: "1", code: "ВЗБАДРИСЬ10", discount: 10, active: true, createdAt: new Date().toISOString(), usageCount: 0 },
+        { id: "1", code: FIRST_ORDER_PROMO_CODE, discount: 10, active: SHOW_FIRST_ORDER_PROMO, createdAt: new Date().toISOString(), usageCount: 0 },
         { id: "2", code: "ВЗБАДРИСЬ15", discount: 15, active: true, createdAt: new Date().toISOString(), usageCount: 0 },
         { id: "3", code: "KAMA10", discount: 10, active: true, createdAt: new Date().toISOString(), usageCount: 0 },
       ],

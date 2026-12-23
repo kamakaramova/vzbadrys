@@ -7,6 +7,7 @@ import { useAuthStore, Order, STATUS_LABELS } from "@/store/authStore";
 import { getProductById } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
 import { productIdFromCartId } from "@/lib/cartProductId";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { useCartStore } from "@/store/cartStore";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -560,7 +561,7 @@ export default function AccountPage() {
                                 {product.name}
                               </Link>
                               <p className="text-xs text-[#aaa] mt-0.5">{product.weight}</p>
-                              {product.category === "bads" && (
+                              {showsSupplementDisclaimer(product.id, product.category) && (
                                 <p className="mt-1 text-[9px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                               )}
                             </div>

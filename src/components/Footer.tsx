@@ -3,7 +3,7 @@ import { ArrowUpRight, MessageCircle } from "lucide-react";
 import PaymentLogos from "@/components/PaymentLogos";
 import { MAX_CHANNEL_URL } from "@/lib/socialLinks";
 
-export default function Footer() {
+export default function Footer({ hideSupplementDisclaimer = false }: { hideSupplementDisclaimer?: boolean }) {
   return (
     <footer className="bg-[#fdf8f5] border-t border-[#f0e8e0] mt-20">
       <div aria-hidden="true" className="new-year-footer" />
@@ -66,9 +66,9 @@ export default function Footer() {
               <li className="text-sm text-[#6b6b6b]">Instagram*: <a href="https://instagram.com/vzbadris" className="hover:text-[#E8845A] transition-colors">@vzbadris</a></li>
               <li className="text-sm text-[#6b6b6b]">Почта: <a href="mailto:vzbadris@yandex.ru" className="hover:text-[#E8845A] transition-colors">vzbadris@yandex.ru</a></li>
             </ul>
-            <div className="mt-6">
+            {!hideSupplementDisclaimer && <div className="mt-6">
               <p className="text-xs text-[#aaa]">БАД. Не является лекарственным средством. Перед применением проконсультируйтесь со специалистом.</p>
-            </div>
+            </div>}
           </div>
         </div>
 

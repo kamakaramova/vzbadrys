@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ShoppingCart, Heart, Check } from "lucide-react";
 import { Product } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 
@@ -78,7 +79,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <h3 className="font-semibold text-sm text-[#1a1a1a] hover:text-[#E8845A] transition-colors leading-snug mb-1">{product.name}</h3>
         </a>
         <p className="text-xs text-[#aaa] mb-1">{product.weight}</p>
-        {product.category === "bads" && (
+        {showsSupplementDisclaimer(product.id, product.category) && (
           <p className="mb-3 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
         )}
         <div className="mt-auto">

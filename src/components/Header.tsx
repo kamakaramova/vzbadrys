@@ -7,8 +7,10 @@ import { useAuthStore } from "@/store/authStore";
 import { products } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
 import { productIdFromCartId } from "@/lib/cartProductId";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import {
-  SHOW_FIRST_ORDER_HEADER_ANNOUNCEMENT,
+  FIRST_ORDER_PROMO_CODE,
+  SHOW_FIRST_ORDER_PROMO,
   SHOW_OZON_HEADER_ANNOUNCEMENT,
 } from "@/lib/campaignVisibility";
 
@@ -23,7 +25,7 @@ export default function Header() {
   const subtotal = useCartStore((s) => s.subtotal());
   const removeItem = useCartStore((s) => s.removeItem);
   const updateQty = useCartStore((s) => s.updateQty);
-  const headerAnnouncementCount = Number(SHOW_OZON_HEADER_ANNOUNCEMENT) + Number(SHOW_FIRST_ORDER_HEADER_ANNOUNCEMENT);
+  const headerAnnouncementCount = Number(SHOW_OZON_HEADER_ANNOUNCEMENT) + 1;
   const mobileCartPosition = headerAnnouncementCount === 2
     ? "top-[8.5rem] max-h-[calc(100dvh-9.25rem)]"
     : headerAnnouncementCount === 1
@@ -52,13 +54,13 @@ export default function Header() {
         </div>
       )}
 
-      {/* Скидка на первый заказ */}
-      {SHOW_FIRST_ORDER_HEADER_ANNOUNCEMENT && (
-        <div className="bg-[#FDDCCA] py-2 px-4 text-center text-[11px] leading-4 sm:text-xs font-medium text-[#8b4513]">
-          <span className="sm:hidden">−10% на первый заказ · ВЗБАДРИСЬ10</span>
-          <span className="hidden sm:inline">Скидка 10% на первый заказ по промокоду ВЗБАДРИСЬ10&nbsp;&nbsp;🌿&nbsp;&nbsp;Бесплатная доставка от 3 000 ₽</span>
-        </div>
-      )}
+      <div className="bg-[#FDDCCA] py-2 px-4 text-center text-[11px] leading-4 sm:text-xs font-medium text-[#8b4513]">
+        {SHOW_FIRST_ORDER_PROMO && <>
+          <span className="sm:hidden">−10% на первый заказ · {FIRST_ORDER_PROMO_CODE}</span>
+          <span className="hidden sm:inline">Скидка 10% на первый заказ по промокоду {FIRST_ORDER_PROMO_CODE}&nbsp;&nbsp;🌿&nbsp;&nbsp;</span>
+        </>}
+        <span className={SHOW_FIRST_ORDER_PROMO ? "hidden sm:inline" : ""}>Бесплатная доставка от 3&nbsp;000&nbsp;₽</span>
+      </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
@@ -138,7 +140,7 @@ export default function Header() {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-xs font-semibold line-clamp-2 leading-snug">{item.name}</p>
-                                {item.category === "bads" && (
+                                {showsSupplementDisclaimer(item.id, item.category) && (
                                   <p className="mt-0.5 text-[9px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                                 )}
                                 <div className="flex items-center gap-2 mt-1">

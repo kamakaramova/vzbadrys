@@ -4,6 +4,7 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useProducts } from "@/store/productStore";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import ProductClient from "./ProductClient";
 
 export default function ProductPage() {
@@ -52,7 +53,7 @@ export default function ProductPage() {
     <>
       <Header />
       <ProductClient product={product} related={related} bundleProducts={bundleProducts} />
-      <Footer />
+      <Footer hideSupplementDisclaimer={!showsSupplementDisclaimer(product.id, product.category)} />
     </>
   );
 }

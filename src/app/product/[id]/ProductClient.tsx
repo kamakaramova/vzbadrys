@@ -6,6 +6,7 @@ import { HEALTH_BUNDLE_ID } from "@/lib/bundle";
 import { Product } from "@/lib/products";
 import { stickPackCartId } from "@/lib/cartProductId";
 import { productImagePaths, productMainImage } from "@/lib/productImages";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { ShoppingCart, Heart, FileText, ChevronLeft, ChevronRight, Check, Shield, AlertCircle, Copy, Share2, ExternalLink } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
@@ -51,6 +52,7 @@ export default function ProductClient({
   const stickPack = stickPacks.find((option) => option.sticks === selectedSticks) ?? stickPacks[0];
   const smallestPack = stickPacks[0];
   const isSupplement = product.category === "bads" && !product.preview;
+  const showDisclaimer = !product.preview && showsSupplementDisclaimer(product.id, product.category);
 
   // Для семян — выбор граммовки
   const isSeed = product.category === "seeds" && (product.weightVariants?.length ?? 0) > 0;
@@ -342,7 +344,7 @@ export default function ProductClient({
                 )}
               </div>
             </div>
-            {isSupplement && (
+            {showDisclaimer && (
               <p className="-mt-2 mb-5 text-xs font-medium leading-relaxed text-[#756c67]">БАД. Не является лекарственным средством.</p>
             )}
 
@@ -521,7 +523,7 @@ export default function ProductClient({
               <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest mb-3">Схема приёма</p>
               <p className="whitespace-pre-line text-[#1a1a1a] leading-relaxed">{product.howToTake}</p>
             </div>
-            {isSupplement && (
+            {showDisclaimer && (
               <p className="mt-4 text-xs leading-relaxed text-[#8f8782]">БАД. Не является лекарственным средством. Перед применением проконсультируйтесь со специалистом.</p>
             )}
           </div>
@@ -654,7 +656,7 @@ export default function ProductClient({
                 </div>
                 <p className="font-semibold text-sm mb-1">{p.name}</p>
                 <p className="text-xs text-[#aaa] mb-1">{p.weight}</p>
-                {p.category === "bads" && (
+                {showsSupplementDisclaimer(p.id, p.category) && (
                   <p className="mb-3 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                 )}
                 <p className="font-bold text-[#E8845A]">{p.price.toLocaleString("ru-RU")} ₽</p>

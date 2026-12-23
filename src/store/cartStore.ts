@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { promoDiscountAmount } from "@/lib/promoRules";
+import { FIRST_ORDER_PROMO_CODE, SHOW_FIRST_ORDER_PROMO } from "@/lib/campaignVisibility";
 
 const STANDARD_CART_PRICES: Record<string, number> = {
   "magniy-bisglitinat": 901,
@@ -101,10 +102,10 @@ export const useCartStore = create<CartStore>()(
     }),
     {
       name: "vzbadrys-cart",
-      version: 7,
+      version: 8,
       migrate: (persistedState, previousVersion) => {
         const state = persistedState as CartStore;
-        const promoReset = state.promoCode === "ПЯТНИЦА"
+        const promoReset = state.promoCode === "ПЯТНИЦА" || (!SHOW_FIRST_ORDER_PROMO && state.promoCode === FIRST_ORDER_PROMO_CODE)
           ? { promoCode: "", promoDiscount: 0, promoProductIds: null }
           : {};
 

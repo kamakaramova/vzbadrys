@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 import { useBonusBalance } from "@/lib/useBonusBalance";
 import { productImagePaths } from "@/lib/productImages";
 import { productIdFromCartId } from "@/lib/cartProductId";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { promoDiscountAmount as calculatePromoDiscountAmount } from "@/lib/promoRules";
 import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
@@ -164,7 +165,7 @@ export default function CartPage() {
                     <Link href={`/product/${item.id}`} className="font-semibold text-sm hover:text-[#E8845A] transition-colors line-clamp-2 leading-snug">
                       {item.name}
                     </Link>
-                    {item.category === "bads" && (
+                    {showsSupplementDisclaimer(item.id, item.category) && (
                       <p className="mt-1 text-[10px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                     )}
                     {item.unit && <p className="text-xs text-[#aaa] mt-0.5">{item.unit}</p>}
@@ -225,7 +226,7 @@ export default function CartPage() {
                       value={promoInput}
                       onChange={(e) => { setPromoInput(e.target.value.toUpperCase()); setPromoError(""); }}
                       onKeyDown={(e) => e.key === "Enter" && void validateCode("promo", promoInput)}
-                      placeholder="Например, ВЗБАДРИСЬ10"
+                      placeholder="Введите промокод"
                       className="flex-1 px-4 py-2.5 border border-[#f0e8e0] rounded-2xl text-sm outline-none focus:border-[#E8845A] transition-colors font-mono tracking-wide uppercase"
                     />
                     <button

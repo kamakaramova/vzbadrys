@@ -12,6 +12,7 @@ import PochtaWidget, { PochtaPoint } from "@/components/PochtaWidget";
 import PaymentLogos from "@/components/PaymentLogos";
 import { productImagePaths } from "@/lib/productImages";
 import { productIdFromCartId } from "@/lib/cartProductId";
+import { showsSupplementDisclaimer } from "@/lib/productDisclaimer";
 import { DELIVERY_CONTACT_EMAIL, getDeliveryRestriction, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
@@ -573,7 +574,7 @@ export default function CheckoutPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium line-clamp-2 leading-snug">{item.name}</p>
-                        {item.category === "bads" && (
+                        {showsSupplementDisclaimer(item.id, item.category) && (
                           <p className="mt-0.5 text-[9px] leading-snug text-[#9a918c]">БАД. Не является лекарственным средством.</p>
                         )}
                         <p className="text-xs text-[#aaa]">{item.quantity} шт.</p>
