@@ -255,34 +255,35 @@ export default function ProductClient({
             </div>}
 
             {stickPack && (
-              <fieldset className="mb-6">
-                <legend className="mb-3 text-sm font-bold text-[#3d302a]">Выберите набор</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <fieldset className="mb-4">
+                <legend className="mb-2 text-sm font-bold text-[#3d302a]">Выберите набор</legend>
+                <div className="grid max-w-72 grid-cols-2 gap-2 min-[900px]:max-w-[26rem] min-[900px]:grid-cols-3">
                   {stickPacks.map((option) => {
                     const selected = option.sticks === stickPack.sticks;
-                    const benefit = 100 * (1 - (option.price / option.sticks) / (smallestPack.price / smallestPack.sticks));
-                    const rounded = Math.round(benefit);
-                    const displayedBenefit = benefit >= rounded && benefit - rounded < 0.15 ? rounded : benefit;
+                    const benefit = Math.round(100 * (1 - (option.price / option.sticks) / (smallestPack.price / smallestPack.sticks)));
                     return (
                       <button
                         key={option.sticks}
                         type="button"
                         aria-pressed={selected}
                         onClick={() => { setSelectedSticks(option.sticks); setQty(1); setAdded(false); }}
-                        className={`rounded-2xl border px-3 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ae542f] ${selected ? "border-[#c66d48] bg-[#fff4ee]" : "border-[#e8dcd4] bg-white hover:bg-[#fff8f5]"}`}
+                        className={`relative rounded-xl border py-2 pl-3 pr-10 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ae542f] ${selected ? "border-[#c66d48] bg-[#fff4ee]" : "border-[#e8dcd4] bg-white hover:bg-[#fff8f5]"}`}
                       >
-                        <span className="block text-sm font-bold">{option.sticks} стиков</span>
-                        <span className="mt-1 block text-base font-semibold">{option.price.toLocaleString("ru-RU")} ₽</span>
-                        <span className="mt-1 block text-xs font-medium text-[#834a32]">
-                          {option.sticks === smallestPack.sticks ? "Пробный набор" : `Выгода ${displayedBenefit.toLocaleString("ru-RU", { maximumFractionDigits: 1 })}%`}
-                        </span>
+                        <span className="block whitespace-nowrap text-xs font-semibold">{option.sticks} стиков</span>
+                        <span className="mt-0.5 block whitespace-nowrap text-sm font-bold">{option.price.toLocaleString("ru-RU")} ₽</span>
+                        {benefit > 0 && (
+                          <span
+                            className="absolute right-1.5 top-1.5 inline-flex size-8 items-center justify-center rounded-full bg-[#f7e7dd] text-[10px] font-bold leading-none text-[#773c26]"
+                            title="Выгода от цены за стик в пробном наборе"
+                          >
+                            <span aria-hidden="true">−{benefit}%</span>
+                            <span className="sr-only">Выгода {benefit}%</span>
+                          </span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-[#6b625e]">
-                  Выгода рассчитана от {Math.round(smallestPack.price / smallestPack.sticks).toLocaleString("ru-RU")} ₽ за стик в пробном наборе.
-                </p>
               </fieldset>
             )}
 

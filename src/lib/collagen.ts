@@ -4,7 +4,7 @@ import { productImagePaths } from "./productImages";
 export const collagen: Product = {
   id: "collagen-cherry",
   sku: "VZB-COL-CHERRY-15",
-  name: "Пищевой коллаген со вкусом вишни",
+  name: "Коллаген в форме желе с натуральным соком вишни",
   shortName: "Коллаген в стиках",
   category: "bads",
   price: 815,
