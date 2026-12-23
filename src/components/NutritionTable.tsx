@@ -11,9 +11,9 @@ export default function NutritionTable({ nutrition }: { nutrition: NutritionLabe
       <div className="overflow-hidden rounded-2xl border border-[#e8dcd4]">
         <table aria-labelledby="nutrition-heading" aria-describedby="nutrition-notes" className="w-full table-fixed text-xs leading-snug sm:text-sm">
           <colgroup>
-            <col className="w-[48%]" />
-            <col className="w-[22%]" />
-            <col className="w-[30%]" />
+            <col className="w-[46%]" />
+            <col className="w-[26%]" />
+            <col className="w-[28%]" />
           </colgroup>
           <thead className="bg-[#263d28] text-white">
             <tr>
