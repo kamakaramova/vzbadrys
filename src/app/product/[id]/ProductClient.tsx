@@ -10,6 +10,7 @@ import { ShoppingCart, Heart, FileText, ChevronLeft, ChevronRight, Check, Shield
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { siteUrl } from "@/lib/siteUrl";
+import NutritionTable from "@/components/NutritionTable";
 import ProductReviews from "./ProductReviews";
 
 type Tab = "description" | "composition" | "howto" | "docs" | "reviews";
@@ -476,15 +477,20 @@ export default function ProductClient({
               <p className="text-xs font-semibold text-[#aaa] uppercase tracking-widest mb-2">Полный состав</p>
               <p className="text-[#1a1a1a] leading-relaxed">{product.composition}</p>
             </div>
-            <h3 className="text-lg font-bold">{stickPack ? "Масса и пищевая ценность" : product.bundleComponents?.length ? "Состав каждой баночки" : "Почему именно такие формы"}</h3>
-            <div className="flex flex-col gap-4">
-              {product.compositionDetails.map((c, i) => (
-                <div key={i} className="border border-[#f0e8e0] rounded-2xl p-5">
-                  <p className="font-semibold text-sm text-[#E8845A] mb-2">{c.title}</p>
-                  <p className="text-sm text-[#6b6b6b] leading-relaxed">{c.desc}</p>
+            {product.nutritionLabel && <NutritionTable nutrition={product.nutritionLabel} />}
+            {product.compositionDetails.length > 0 && (
+              <>
+                <h3 className="text-lg font-bold">{product.bundleComponents?.length ? "Состав каждой баночки" : "Почему именно такие формы"}</h3>
+                <div className="flex flex-col gap-4">
+                  {product.compositionDetails.map((c, i) => (
+                    <div key={i} className="border border-[#f0e8e0] rounded-2xl p-5">
+                      <p className="font-semibold text-sm text-[#E8845A] mb-2">{c.title}</p>
+                      <p className="text-sm text-[#6b6b6b] leading-relaxed">{c.desc}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            )}
           </div>
         )}
 

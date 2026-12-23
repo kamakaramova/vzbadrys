@@ -9,6 +9,17 @@ export interface WeightVariant {
   badge?: string;
 }
 
+export interface NutritionLabel {
+  servingGrams: number;
+  energyPer100g: string;
+  rows: {
+    name: string;
+    amountPer100g: string;
+    percentPerServing: string;
+    reference: "recommended" | "adequate";
+  }[];
+}
+
 export interface Product {
   id: string;
   // Постоянный артикул продавца: связывает карточку сайта, склад и Ozon.
@@ -25,6 +36,7 @@ export interface Product {
   symptoms: string[];
   composition: string;
   compositionDetails: { title: string; desc: string }[];
+  nutritionLabel?: NutritionLabel;
   benefits: { title: string; desc: string }[];
   whoNeeds: string[];
   qualityPoints: string[];
