@@ -273,7 +273,7 @@ export default function ProductClient({
                         <span className="mt-0.5 block whitespace-nowrap text-sm font-bold">{option.price.toLocaleString("ru-RU")} ₽</span>
                         {benefit > 0 && (
                           <span
-                            className="absolute right-1.5 top-1.5 inline-flex size-8 items-center justify-center rounded-full bg-[#f7e7dd] text-[10px] font-bold leading-none text-[#773c26]"
+                            className="absolute -right-1 -top-1 z-10 inline-flex size-9 items-center justify-center rounded-full border-2 border-white bg-[#c73518] text-[11px] font-bold leading-none text-white"
                             title="Выгода от цены за стик в пробном наборе"
                           >
                             <span aria-hidden="true">−{benefit}%</span>
