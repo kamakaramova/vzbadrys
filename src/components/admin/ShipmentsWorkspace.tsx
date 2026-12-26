@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Clipboard, ListChecks, Printer, RefreshCw, RotateCcw, Search, Send, SquareCheckBig } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Clipboard, Copy, ListChecks, Printer, RefreshCw, RotateCcw, Search, Send, SquareCheckBig } from "lucide-react";
 import { formatPhoneForDisplay, phoneDigitsForClipboard } from "@/lib/phone";
 
 type Warehouse = {
@@ -48,6 +48,34 @@ const STORAGE_KEY = "vzbadrys-admin-shipments-view";
 const UNDO_KEY = "vzbadrys-admin-last-status-batch";
 type UndoBatch = { id: string; at: number; targetStatus: string; rows: Array<{ id: string; previousStatus: string }> };
 
+async function writeAddressToClipboard(address: string) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(address);
+      return true;
+    }
+  } catch {
+    // Some browsers block the Clipboard API but allow copying a text selection.
+  }
+
+  const activeElement = document.activeElement;
+  const selection = document.createElement("textarea");
+  selection.value = address;
+  selection.readOnly = true;
+  selection.className = "fixed left-0 top-0 pointer-events-none opacity-0";
+  document.body.appendChild(selection);
+  try {
+    selection.focus({ preventScroll: true });
+    selection.select();
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    selection.remove();
+    if (activeElement instanceof HTMLElement) activeElement.focus({ preventScroll: true });
+  }
+}
+
 function savedUndoBatch(): UndoBatch | null {
   if (typeof window === "undefined") return null;
   try {
@@ -81,7 +109,7 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [copiedOrder, setCopiedOrder] = useState<string | null>(null);
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
-  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  const [addressCopyFeedback, setAddressCopyFeedback] = useState<{ id: string; copied: boolean } | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchStatus, setBatchStatus] = useState("");
   const [batchSaving, setBatchSaving] = useState(false);
@@ -252,9 +280,10 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
     window.setTimeout(() => setCopiedPhone((value) => value === id ? null : value), 1500);
   };
   const copyAddress = async (row: Shipment) => {
-    await navigator.clipboard.writeText(row.enteredDeliveryAddress);
-    setCopiedAddress(row.id);
-    window.setTimeout(() => setCopiedAddress((value) => value === row.id ? null : value), 1500);
+    const copied = await writeAddressToClipboard(row.enteredDeliveryAddress);
+    const feedback = { id: row.id, copied };
+    setAddressCopyFeedback(feedback);
+    if (copied) window.setTimeout(() => setAddressCopyFeedback((value) => value === feedback ? null : value), 2500);
   };
 
   const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
@@ -450,14 +479,21 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
           <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[235px]">
             <b>{row.deliveryMethod}</b>
             {row.enteredDeliveryAddress ? (
-              <button type="button" onClick={() => void copyAddress(row)} title="Скопировать адрес доставки" aria-label={`Скопировать адрес доставки для заказа ${row.id}`} className="mt-1 flex items-start gap-1.5 text-left text-[#756c67] hover:text-[#c66d48] leading-snug">
-                <span className="min-w-0 break-words">{row.deliveryAddress}</span>
-                <span aria-hidden="true" className="shrink-0 inline-flex w-6 h-6 items-center justify-center rounded-md border border-[#eadfd8] bg-white text-[#c66d48]">
-                  {copiedAddress === row.id ? <Check size={12}/> : <Clipboard size={12}/>}
-                </span>
+              <button type="button" onClick={() => void copyAddress(row)} title="Скопировать адрес доставки" aria-label={`Скопировать адрес доставки для заказа ${row.id}`} className="mt-1 flex flex-col items-start gap-1 text-left leading-snug">
+                <span className="max-w-full break-words text-[#756c67]">{row.deliveryAddress}</span>
+                {addressCopyFeedback?.id === row.id && addressCopyFeedback.copied ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700"><Check size={12}/>Адрес скопирован</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-[#eadfd8] bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#a9512d] hover:bg-[#fff0e8]"><Copy size={12}/>Копировать адрес</span>
+                )}
               </button>
             ) : <div className="mt-1 text-[#756c67] leading-snug">{row.deliveryAddress || "Адрес не указан"}</div>}
-            <span role="status" className="sr-only">{copiedAddress === row.id ? "Адрес скопирован" : ""}</span>
+            {addressCopyFeedback?.id === row.id && !addressCopyFeedback.copied && (
+              <label className="mt-1 block text-[11px] text-[#756c67]">
+                Нажмите на поле, чтобы выделить адрес для копирования.
+                <textarea readOnly rows={2} value={row.enteredDeliveryAddress} onFocus={(event) => event.currentTarget.select()} className="mt-1 w-full resize-none rounded-md border border-[#eadfd8] p-1.5 text-xs" />
+              </label>
+            )}
             {row.trackNumber && <div className="mt-1 font-mono">{row.trackNumber}</div>}
           </td>
           <td className="px-3 py-3 border-b border-r border-[#eee7e2] font-bold whitespace-nowrap">{money(row.customerDeliveryCost)}</td>
