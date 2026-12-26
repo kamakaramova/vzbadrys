@@ -6,6 +6,13 @@ export function phoneDigits(value: unknown) {
   return digits;
 }
 
+export function phoneDigitsForClipboard(value: unknown) {
+  const original = String(value ?? "").trim();
+  const digits = original.replace(/\D/g, "");
+  const hasRussianPrefix = /^7\d{10}$/.test(digits) || (!original.startsWith("+") && /^8\d{10}$/.test(digits));
+  return hasRussianPrefix ? digits.slice(1) : digits;
+}
+
 export function formatPhoneForDisplay(value: unknown) {
   const original = String(value ?? "").trim();
   const digits = phoneDigits(original);

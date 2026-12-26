@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Clipboard, ListChecks, Printer, RefreshCw, RotateCcw, Search, Send, SquareCheckBig } from "lucide-react";
-import { formatPhoneForDisplay, phoneDigits } from "@/lib/phone";
+import { formatPhoneForDisplay, phoneDigitsForClipboard } from "@/lib/phone";
 
 type Warehouse = {
   actualDeliveryCost: number | null;
@@ -245,7 +245,7 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
     window.setTimeout(() => setCopiedOrder((value) => value === id ? null : value), 1500);
   };
   const copyPhone = async (id: string, phone: string) => {
-    await navigator.clipboard.writeText(phoneDigits(phone));
+    await navigator.clipboard.writeText(phoneDigitsForClipboard(phone));
     setCopiedPhone(id);
     window.setTimeout(() => setCopiedPhone((value) => value === id ? null : value), 1500);
   };
@@ -436,7 +436,7 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
               </button>
             </div>
           </td>
-          <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[180px]"><b>{row.customerName}</b><div className="mt-1 flex items-center gap-1.5 text-[#837a75] whitespace-nowrap"><span>{formatPhoneForDisplay(row.phone)}</span><button onClick={() => void copyPhone(row.id, row.phone)} title="Скопировать номер без скобок и дефисов" aria-label={`Скопировать номер телефона ${row.customerName}`} className="shrink-0 inline-flex w-6 h-6 items-center justify-center rounded-md border border-[#eadfd8] bg-white text-[#c66d48] hover:bg-[#fff0e8] hover:border-[#e7b49e] transition-colors"><Clipboard size={12}/></button>{copiedPhone === row.id && <span className="text-[10px] font-semibold text-green-600">Скопировано</span>}</div><div className="text-[#aaa] break-all">{row.email}</div></td>
+          <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[180px]"><b>{row.customerName}</b><div className="mt-1 flex items-center gap-1.5 text-[#837a75] whitespace-nowrap"><span>{formatPhoneForDisplay(row.phone)}</span><button onClick={() => void copyPhone(row.id, row.phone)} title="Скопировать телефон: российские номера без +7" aria-label={`Скопировать номер телефона ${row.customerName}`} className="shrink-0 inline-flex w-6 h-6 items-center justify-center rounded-md border border-[#eadfd8] bg-white text-[#c66d48] hover:bg-[#fff0e8] hover:border-[#e7b49e] transition-colors"><Clipboard size={12}/></button>{copiedPhone === row.id && <span className="text-[10px] font-semibold text-green-600">Скопировано</span>}</div><div className="text-[#aaa] break-all">{row.email}</div></td>
           <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[205px]">{row.items.map((item) => <div key={item.id} className="mb-2 leading-snug"><div>{item.name} <b>×{item.quantity}</b></div>{item.allocations.map((allocation, allocationIndex) => <div key={`${allocation.batchId || "none"}:${allocationIndex}`} className={`mt-0.5 text-[10px] font-semibold ${allocation.batchId ? "text-[#7d746f]" : "text-red-600"}`}>{allocation.batchId ? `Партия ${allocation.lotNumber}: ${allocation.quantity}` : `Не распределено: ${allocation.quantity}`}</div>)}</div>)}</td>
           <td className="px-2 py-3 border-b border-r border-[#eee7e2] w-[180px]">{row.customerComment ? <div className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2.5 text-amber-950 shadow-sm"><div className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-amber-700">Важно от покупателя</div><div className="whitespace-pre-wrap break-words text-[12px] font-semibold leading-snug">{row.customerComment}</div></div> : <span className="text-[#bbb]">—</span>}</td>
           <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[105px] font-extrabold whitespace-nowrap tabular-nums">{money(row.total)}</td>
