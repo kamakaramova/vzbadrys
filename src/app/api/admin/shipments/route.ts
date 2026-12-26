@@ -69,6 +69,7 @@ function mapShipment(row: Record<string, unknown>, allocations: BatchAllocation[
     total: Number(row.amount_kopecks ?? 0) / 100,
     deliveryMethod: deliveryMethodLabel(delivery.method),
     deliveryAddress: [delivery.region, delivery.city, delivery.address].filter(Boolean).join(", "),
+    enteredDeliveryAddress: typeof delivery.address === "string" ? delivery.address.trim() : "",
     customerDeliveryCost: Number(delivery.price ?? 0),
     trackNumber: String(delivery.trackNumber ?? ""),
     warehouse: {

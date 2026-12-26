@@ -19,7 +19,8 @@ type Warehouse = {
 type Shipment = {
   id: string; createdAt: string; updatedAt: string; orderStatus: string; customerName: string; email: string; phone: string;
   items: Array<{ id: string; productId: string; name: string; quantity: number; stockAmount: number; allocations: Array<{ batchId: string | null; lotNumber: string | null; quantity: number }> }>; itemsCount: number; total: number;
-  customerComment: string; deliveryMethod: string; deliveryAddress: string; customerDeliveryCost: number; trackNumber: string; warehouse: Warehouse;
+  customerComment: string; deliveryMethod: string; deliveryAddress: string; enteredDeliveryAddress: string;
+  customerDeliveryCost: number; trackNumber: string; warehouse: Warehouse;
 };
 
 const ORDER_STATUSES = [
@@ -80,6 +81,7 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
   const [statusMessage, setStatusMessage] = useState("");
   const [copiedOrder, setCopiedOrder] = useState<string | null>(null);
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
+  const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchStatus, setBatchStatus] = useState("");
   const [batchSaving, setBatchSaving] = useState(false);
@@ -248,6 +250,11 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
     await navigator.clipboard.writeText(phoneDigitsForClipboard(phone));
     setCopiedPhone(id);
     window.setTimeout(() => setCopiedPhone((value) => value === id ? null : value), 1500);
+  };
+  const copyAddress = async (row: Shipment) => {
+    await navigator.clipboard.writeText(row.enteredDeliveryAddress);
+    setCopiedAddress(row.id);
+    window.setTimeout(() => setCopiedAddress((value) => value === row.id ? null : value), 1500);
   };
 
   const toggleSelected = (id: string) => setSelectedIds((current) => current.includes(id) ? current.filter((value) => value !== id) : [...current, id]);
@@ -440,7 +447,19 @@ export default function ShipmentsWorkspace({ password }: { password: string }) {
           <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[205px]">{row.items.map((item) => <div key={item.id} className="mb-2 leading-snug"><div>{item.name} <b>×{item.quantity}</b></div>{item.allocations.map((allocation, allocationIndex) => <div key={`${allocation.batchId || "none"}:${allocationIndex}`} className={`mt-0.5 text-[10px] font-semibold ${allocation.batchId ? "text-[#7d746f]" : "text-red-600"}`}>{allocation.batchId ? `Партия ${allocation.lotNumber}: ${allocation.quantity}` : `Не распределено: ${allocation.quantity}`}</div>)}</div>)}</td>
           <td className="px-2 py-3 border-b border-r border-[#eee7e2] w-[180px]">{row.customerComment ? <div className="rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2.5 text-amber-950 shadow-sm"><div className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-amber-700">Важно от покупателя</div><div className="whitespace-pre-wrap break-words text-[12px] font-semibold leading-snug">{row.customerComment}</div></div> : <span className="text-[#bbb]">—</span>}</td>
           <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[105px] font-extrabold whitespace-nowrap tabular-nums">{money(row.total)}</td>
-          <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[235px]"><b>{row.deliveryMethod}</b><button onClick={() => navigator.clipboard.writeText(row.deliveryAddress)} className="block text-left mt-1 text-[#756c67] hover:text-[#c66d48] leading-snug">{row.deliveryAddress || "Адрес не указан"}</button>{row.trackNumber && <div className="mt-1 font-mono">{row.trackNumber}</div>}</td>
+          <td className="px-2.5 py-3 border-b border-r border-[#eee7e2] w-[235px]">
+            <b>{row.deliveryMethod}</b>
+            {row.enteredDeliveryAddress ? (
+              <button type="button" onClick={() => void copyAddress(row)} title="Скопировать адрес доставки" aria-label={`Скопировать адрес доставки для заказа ${row.id}`} className="mt-1 flex items-start gap-1.5 text-left text-[#756c67] hover:text-[#c66d48] leading-snug">
+                <span className="min-w-0 break-words">{row.deliveryAddress}</span>
+                <span aria-hidden="true" className="shrink-0 inline-flex w-6 h-6 items-center justify-center rounded-md border border-[#eadfd8] bg-white text-[#c66d48]">
+                  {copiedAddress === row.id ? <Check size={12}/> : <Clipboard size={12}/>}
+                </span>
+              </button>
+            ) : <div className="mt-1 text-[#756c67] leading-snug">{row.deliveryAddress || "Адрес не указан"}</div>}
+            <span role="status" className="sr-only">{copiedAddress === row.id ? "Адрес скопирован" : ""}</span>
+            {row.trackNumber && <div className="mt-1 font-mono">{row.trackNumber}</div>}
+          </td>
           <td className="px-3 py-3 border-b border-r border-[#eee7e2] font-bold whitespace-nowrap">{money(row.customerDeliveryCost)}</td>
           <td className="px-2 py-2 border-b border-r border-[#eee7e2] w-[95px]"><input type="number" min="0" value={row.warehouse.actualDeliveryCost ?? ""} onFocus={() => { editingRef.current = true; }} onChange={(e) => { const value = e.target.value === "" ? null : Number(e.target.value); updateLocal(row.id, { actualDeliveryCost: value }); scheduleSave(row.id, "actualDeliveryCost", value); }} onBlur={() => { editingRef.current = false; }} className="w-full border border-[#e8ddd7] rounded-lg px-2 py-2" placeholder="0"/></td>
           <td className="px-2 py-2 border-b border-r border-[#eee7e2] w-[155px]"><input value={row.warehouse.dispatchPoint} onFocus={() => { editingRef.current = true; }} onChange={(e) => { updateLocal(row.id, { dispatchPoint: e.target.value }); scheduleSave(row.id, "dispatchPoint", e.target.value); }} onBlur={() => { editingRef.current = false; }} className="w-full border border-[#e8ddd7] rounded-lg px-2 py-2" placeholder="Откуда отправили"/></td>
