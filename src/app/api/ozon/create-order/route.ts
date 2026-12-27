@@ -20,6 +20,7 @@ import { getFiscalProductName } from "@/lib/fiscalProductNames";
 import { rateLimit } from "@/lib/rateLimit";
 import { promoEligibleSubtotal as calculatePromoEligibleSubtotal } from "@/lib/promoRules";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
+import { PAYMENT_LINK_DURATION_MS } from "@/lib/orderPayment";
 
 export const runtime = "nodejs";
 
@@ -329,7 +330,8 @@ export async function POST(request: NextRequest) {
   const totalKopecks = productsTotalKopecks + deliveryPriceKopecks;
 
   const extId = `VZB-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().slice(0, 8)}`.toUpperCase();
-  const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+  const createdAt = Date.now();
+  const expiresAt = new Date(createdAt + PAYMENT_LINK_DURATION_MS).toISOString();
 
   let config: ReturnType<typeof getOzonConfig>;
   try {
@@ -383,7 +385,7 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const now = new Date().toISOString();
+  const now = new Date(createdAt).toISOString();
   const { error: insertError } = await db.from("payment_orders").insert({
     id: extId,
     status: "creating",
@@ -411,6 +413,7 @@ export async function POST(request: NextRequest) {
       promoPercent,
       referralPercent,
       discountAmount: discount,
+      paymentExpiresAt: expiresAt,
     },
     promo_code: promoCode || null,
     referral_code: referralCode || null,

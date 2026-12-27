@@ -3,10 +3,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabaseServer";
 import { deliveryMethodLabel, paymentMethodLabel } from "@/lib/orderLabels";
 import { isVisibleOrderLine } from "@/lib/bundle";
+import { getOrderPayment, ownsOrderPayment } from "@/lib/orderPayment";
 
 const ORDER_STATUSES = new Set(["processing", "confirmed", "shipped", "ready_for_pickup", "delivered", "cancelled"]);
 
-function mapOrder(row: Record<string, unknown>) {
+function mapOrder(row: Record<string, unknown>, user: Parameters<typeof ownsOrderPayment>[1]) {
   const delivery = (row.delivery ?? {}) as Record<string, unknown>;
   const items = ((row.items ?? []) as Record<string, unknown>[]).filter(isVisibleOrderLine).map((item) => ({
     id: String(item.cartId ?? item.productId ?? ""),
@@ -21,6 +22,7 @@ function mapOrder(row: Record<string, unknown>) {
   const discount = Math.max(0, subtotal + deliveryCost - total);
   const rawStatus = String(delivery.orderStatus ?? "");
   const paymentStatus = String(row.status ?? "");
+  const payment = ownsOrderPayment(row, user) ? getOrderPayment(row) : null;
   const status = ORDER_STATUSES.has(rawStatus)
     ? rawStatus
     : ["payment_failed", "creation_failed", "payment_processing_error"].includes(paymentStatus)
@@ -41,6 +43,7 @@ function mapOrder(row: Record<string, unknown>) {
     deliveryAddress: [delivery.region, delivery.city, delivery.address].filter(Boolean).join(", "),
     paymentMethod: paymentMethodLabel(row.payment_method),
     paymentStatus,
+    payment: payment ? { expiresAt: payment.expiresAt, bonusSpent: payment.bonusSpent } : undefined,
     paidAt: row.paid_at ? String(row.paid_at) : undefined,
     comment: row.comment ? String(row.comment) : undefined,
     trackNumber: delivery.trackNumber ? String(delivery.trackNumber) : undefined,
@@ -85,14 +88,14 @@ export async function GET(request: NextRequest) {
   }
 
   const emailOrderIds = [...(byEmail.data ?? []), ...matchingUnlinked]
-    .filter((row) => !row.user_id)
+    .filter((row) => !row.user_id && ownsOrderPayment(row, user))
     .map((row) => row.id);
   if (emailOrderIds.length) {
-    await db.from("payment_orders").update({ user_id: user.id }).in("id", emailOrderIds);
+    await db.from("payment_orders").update({ user_id: user.id }).in("id", emailOrderIds).is("user_id", null);
   }
 
   const orders = [...rows.values()]
     .sort((a, b) => new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime())
-    .map(mapOrder);
-  return NextResponse.json({ orders });
+    .map((row) => mapOrder(row, user));
+  return NextResponse.json({ orders }, { headers: { "Cache-Control": "private, no-store" } });
 }

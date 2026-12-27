@@ -37,6 +37,7 @@ export interface Order {
   userEmail?: string;
   userPhone?: string;
   paymentStatus?: string;
+  payment?: { expiresAt: number; bonusSpent: number };
   paidAt?: string;
   stockWrittenOff?: boolean;
   isTest?: boolean;

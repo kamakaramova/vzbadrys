@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import OrderPayment from "@/components/OrderPayment";
 import { useAuthStore, Order, STATUS_LABELS } from "@/store/authStore";
 import { getProductById } from "@/lib/products";
 import { productImagePaths } from "@/lib/productImages";
@@ -445,9 +446,11 @@ export default function AccountPage() {
                             <div className="flex-1">
                               <div className="flex items-center gap-3 mb-1.5 flex-wrap">
                                 <span className="font-bold text-base">#{order.id}</span>
-                                <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_COLORS[order.status]}`}>
-                                  {STATUS_ICONS[order.status]} {STATUS_LABELS[order.status]}
-                                </span>
+                                {!order.payment && (
+                                  <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_COLORS[order.status]}`}>
+                                    {STATUS_ICONS[order.status]} {STATUS_LABELS[order.status]}
+                                  </span>
+                                )}
                                 {order.trackNumber && (
                                   <span className="text-xs text-[#aaa] flex items-center gap-1"><Truck size={11} /> {order.trackNumber}</span>
                                 )}
@@ -471,6 +474,8 @@ export default function AccountPage() {
                               <ChevronRight size={18} className={`text-[#aaa] transition-transform ${expandedOrder === order.id ? "rotate-90" : ""}`} />
                             </div>
                           </button>
+
+                          {order.payment && <OrderPayment orderId={order.id} total={order.total} payment={order.payment} />}
 
                           {expandedOrder === order.id && (
                             <div className="border-t border-[#f0e8e0] p-5">
