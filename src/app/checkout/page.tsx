@@ -17,7 +17,6 @@ import { DELIVERY_CONTACT_EMAIL, getDeliveryRestriction, getOzonPvzDeliveryPrice
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
 import { PICKUP_POINTS, pickupPointAddress, type PickupPoint } from "@/lib/pickupPoints";
 import { Check, MapPin, Package, CreditCard, MessageSquare } from "lucide-react";
-import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 import NewYearDeliveryNotice, { NewYearDeliveryDeadline } from "@/components/NewYearDeliveryNotice";
 import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
 
@@ -379,7 +378,6 @@ export default function CheckoutPage() {
                   <div className="w-7 h-7 rounded-full bg-[#E8845A] text-white text-xs font-bold flex items-center justify-center">2</div>
                   <h2 className="font-bold text-base flex items-center gap-2"><MapPin size={16} className="text-[#E8845A]" /> Способ доставки</h2>
                 </div>
-                <ShippingDelayNotice className="mb-5" />
                 <div className="space-y-3 mb-5">
                   {deliveryOptions.map((opt) => (
                     <label

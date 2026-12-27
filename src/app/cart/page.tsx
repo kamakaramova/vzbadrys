@@ -17,7 +17,6 @@ import { getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { useNewYearDelivery } from "@/lib/useNewYearDelivery";
 import NewYearDeliveryNotice from "@/components/NewYearDeliveryNotice";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
-import ShippingDelayNotice from "@/components/ShippingDelayNotice";
 
 export default function CartPage() {
   const router = useRouter();
@@ -113,8 +112,6 @@ export default function CartPage() {
             </nav>
             <h1 className="text-3xl font-bold">Корзина <span className="text-[#aaa] font-normal text-xl">({items.length} {items.length === 1 ? "товар" : items.length < 5 ? "товара" : "товаров"})</span></h1>
           </div>
-
-          <ShippingDelayNotice className="mb-8" />
 
           {!user && (
             <div className="mb-8 bg-[#fff4ee] border-l-4 border-[#E8845A] px-6 py-5 sm:px-8 sm:py-6">
