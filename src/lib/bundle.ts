@@ -87,7 +87,7 @@ export function buildBundleOrderLines(
   bundle: Product,
   parts: ResolvedComponent[],
   quantity: number,
-  fiscalName: (product: Product, name: string) => string,
+  fiscalDetails: (product: Product, name: string) => { fiscalName: string; needMark: boolean },
 ) {
   if (!Number.isSafeInteger(quantity) || quantity <= 0 || parts.length === 0) {
     throw new Error("Некорректный состав набора");
@@ -106,7 +106,7 @@ export function buildBundleOrderLines(
       const name = packLabel ? `${product.name}, ${packLabel}` : product.name;
       const cartId = `${bundle.id}:${product.id}${part.quantity > 1 ? `:${part.index + 1}` : ""}`;
       return {
-        cartId, productId: product.id, name, fiscalName: fiscalName(product, name), needMark: true,
+        cartId, productId: product.id, name, ...fiscalDetails(product, name),
         quantity, unitPrice: prices[index], stockAmount: quantity * part.stockPerUnit,
         category: product.category, hiddenInOrder: true, bundleParentId: bundle.id,
       };

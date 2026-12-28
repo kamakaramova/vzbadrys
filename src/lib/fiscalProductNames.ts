@@ -10,6 +10,10 @@ const FISCAL_PRODUCT_NAMES: Record<string, string> = {
   "selen-tsink": "Биологически активная добавка к пище «Селен+цинк максимум» («Selenium+Zink maximum»)",
 };
 
-export function getFiscalProductName(productId: string, fallbackName: string) {
-  return FISCAL_PRODUCT_NAMES[productId] ?? fallbackName;
+export function getFiscalProductDetails(product: { id: string; category: string }, fallbackName: string) {
+  return {
+    fiscalName: FISCAL_PRODUCT_NAMES[product.id] ?? fallbackName,
+    // The collagen jelly is a food product displayed in the supplements catalogue.
+    needMark: product.category === "bads" && product.id !== "collagen-cherry",
+  };
 }

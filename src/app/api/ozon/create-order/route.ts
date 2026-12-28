@@ -16,7 +16,7 @@ import { getServerSupabase } from "@/lib/supabaseServer";
 import { getDeliverySettings } from "@/lib/deliverySettings";
 import { getDeliveryRestriction, getDeliveryRestrictionMessage, getOzonPvzDeliveryPrice } from "@/lib/deliveryPricing";
 import { resolvePickupPoint } from "@/lib/pickupPoints";
-import { getFiscalProductName } from "@/lib/fiscalProductNames";
+import { getFiscalProductDetails } from "@/lib/fiscalProductNames";
 import { rateLimit } from "@/lib/rateLimit";
 import { promoEligibleSubtotal as calculatePromoEligibleSubtotal } from "@/lib/promoRules";
 import { DELIVERY_PROMO, isDeliveryPromoActive } from "@/lib/deliveryPromo";
@@ -220,8 +220,7 @@ export async function POST(request: NextRequest) {
         if (!parts || parts.some(({ product: part }) => part.preview || !part.inStock || !Number.isSafeInteger(part.stockQty))) {
           return badRequest("Одного из товаров в наборе нет в наличии. Обновите корзину");
         }
-        orderLines.push(...buildBundleOrderLines(product, parts, item.quantity,
-          (part, name) => getFiscalProductName(part.id, name)));
+        orderLines.push(...buildBundleOrderLines(product, parts, item.quantity, getFiscalProductDetails));
         for (const part of parts) requireStock(part.product.id, part.quantity * part.stockPerUnit * item.quantity);
         continue;
       }
@@ -230,13 +229,13 @@ export async function POST(request: NextRequest) {
       }
       const resolved = resolveProductPrice(product, item.id);
       const requiredStock = resolved.stockAmount * item.quantity;
+      const name = resolved.label ? `${product.name}, ${resolved.label}` : product.name;
       requireStock(productId, requiredStock);
       orderLines.push({
         cartId: item.id,
         productId,
-        name: resolved.label ? `${product.name}, ${resolved.label}` : product.name,
-        fiscalName: getFiscalProductName(productId, product.stickPacks?.length ? `${product.name}, ${resolved.label}` : product.name),
-        needMark: product.category === "bads",
+        name,
+        ...getFiscalProductDetails(product, product.stickPacks?.length ? name : product.name),
         quantity: item.quantity,
         unitPrice: resolved.price,
         stockAmount: requiredStock,
